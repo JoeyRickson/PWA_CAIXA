@@ -24,19 +24,27 @@ function validScheduleDate(value){
 }
 function validScheduleTime(value){return typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value)}
 function validWorkSchedule(s){
-  return !!s&&validScheduleDate(s.from)&&validScheduleDate(s.to)&&s.from>=WORK_SCHEDULE_CUTOFF&&s.from<=s.to&&validScheduleTime(s.start)&&validScheduleTime(s.end)&&Number.isInteger(s.breakMinutes)&&s.breakMinutes>=0&&timeToMinutes(s.end)-timeToMinutes(s.start)>s.breakMinutes;
+  return !!s&&validScheduleDate(s.from)&&validScheduleDate(s.to)&&s.from<=s.to&&validScheduleTime(s.start)&&validScheduleTime(s.end)&&Number.isInteger(s.breakMinutes)&&s.breakMinutes>=0&&timeToMinutes(s.end)-timeToMinutes(s.start)>s.breakMinutes;
 }
 function getWorkSchedules(config=state.payrollConfig){
   return (Array.isArray(config?.workSchedules)?config.workSchedules:[]).filter(validWorkSchedule).slice().sort((a,b)=>a.from.localeCompare(b.from));
 }
+// Perfis antigos com vigências cadastradas continuam ativos; novos perfis são manuais.
+function workSchedulesEnabled(config=state.payrollConfig){
+  return typeof config?.workSchedulesEnabled==='boolean'?config.workSchedulesEnabled:getWorkSchedules(config).length>0;
+}
+function hasLegacyWorkSchedule(config=state.payrollConfig){
+  return typeof config?.workScheduleLegacy==='boolean'?config.workScheduleLegacy:getWorkSchedules(config).length>0;
+}
 function workScheduleForDate(date,config=state.payrollConfig){
-  if(!validScheduleDate(date))return null;
-  if(date<WORK_SCHEDULE_CUTOFF)return LEGACY_WORK_SCHEDULE;
+  if(!validScheduleDate(date)||!workSchedulesEnabled(config))return null;
+  if(hasLegacyWorkSchedule(config)&&date<WORK_SCHEDULE_CUTOFF)return LEGACY_WORK_SCHEDULE;
   return getWorkSchedules(config).find(s=>date>=s.from&&date<=s.to)||null;
 }
 function scheduleDay(date){return new Date(date+'T12:00:00Z').getUTCDay()}
 function scheduleMinutes(s){return timeToMinutes(s.end)-timeToMinutes(s.start)-s.breakMinutes}
 function workScheduleDescription(date,holiday=false,manual=false,config=state.payrollConfig){
+  if(!workSchedulesEnabled(config))return 'Modo manual: informe somente o intervalo de HE, sem desconto automático de jornada.';
   const s=workScheduleForDate(date,config);
   if(!s)return 'Sem jornada cadastrada nesta data: informe somente o intervalo de HE.';
   if(s.legacy)return 'Jornada histórica: 07:30–17:18. Registro integral preservado.';
@@ -51,7 +59,7 @@ function subtractExtraWindow(segments,a,b){
 }
 function calculateExtraRecord(r,config=state.payrollConfig){
   const schedule=workScheduleForDate(r.date,config);
-  // Não reinterpretar qualquer lançamento anterior a 14/12 nem datas sem vigência.
+  // Modo manual, histórico protegido e datas sem vigência usam o registro integral.
   if(!schedule||schedule.legacy)return calculateLegacyExtraRecord(r);
   const is100=!!r.holiday||scheduleDay(r.date)===0;
   if(!validScheduleTime(r.start)||!validScheduleTime(r.end))return {minutes:0,nightMinutes:0,hours50:0,hours100:0,nightHours:0,is100};
@@ -72,14 +80,24 @@ function calculateExtraRecord(r,config=state.payrollConfig){
 }
 function renderWorkSchedules(){
   const list=document.querySelector('#workScheduleList');if(!list)return;
-  const schedules=getWorkSchedules();
+  const schedules=getWorkSchedules(),enabled=workSchedulesEnabled(),hasLegacy=hasLegacyWorkSchedule();
+  const toggle=document.querySelector('#toggleWorkSchedules'),mode=document.querySelector('#workScheduleMode'),settings=document.querySelector('#workScheduleSettings');
+  toggle.textContent=enabled?'Desativar jornada automática':'Ativar jornada automática';
+  toggle.setAttribute('aria-pressed',String(enabled));
+  mode.textContent=enabled?'Modo por jornada ativo':'Modo manual ativo';
+  settings.hidden=!enabled;
+  for(const id of ['#scheduleFrom','#scheduleTo'])document.querySelector(id).min=hasLegacy?WORK_SCHEDULE_CUTOFF:'';
   const card=(s,label,period)=>`<article class="work-schedule-card"><div class="work-schedule-heading"><strong>${label}</strong><span>${period}</span></div><div class="work-schedule-time">${s.start} – ${s.end}</div><div class="work-schedule-meta"><span>${hoursLabel(scheduleMinutes(s)*5/60)} semanais</span><span>${hoursLabel(scheduleMinutes(s)/60)} diárias</span><span>${s.breakMinutes} min de intervalo</span></div></article>`;
-  list.innerHTML=card(LEGACY_WORK_SCHEDULE,'Jornada anterior · histórico preservado','Até 13/12/2026')+schedules.map(s=>card(s,'Jornada 5×2',`${formatDate(s.from)} a ${formatDate(s.to)}`)).join('');
+  list.innerHTML=(hasLegacy?card(LEGACY_WORK_SCHEDULE,'Jornada anterior · histórico preservado','Até 13/12/2026'):'')+schedules.map(s=>card(s,'Jornada 5×2',`${formatDate(s.from)} a ${formatDate(s.to)}`)).join('');
+  if(!list.innerHTML)list.innerHTML='<p class="helper">Nenhuma jornada cadastrada neste perfil.</p>';
+  if(!enabled&&schedules.length)list.innerHTML+='<p class="helper">Vigências salvas, mas não aplicadas enquanto o modo manual estiver ativo.</p>';
+  list.hidden=!enabled&&!schedules.length;
   const preset=document.querySelector('#applyDecemberSchedule');
   if(preset){
     const covered=schedules.some(s=>s.from<=DECEMBER_WORK_SCHEDULE.to&&s.to>=DECEMBER_WORK_SCHEDULE.from);
     preset.disabled=covered;
     preset.hidden=covered;
+    document.querySelector('#workSchedulePreset').hidden=covered;
   }
 }
 function getAllHolidays(year){return new Set([...(NATIONAL_HOLIDAYS[year]||[]),...(AMAZONAS_HOLIDAYS[year]||[]),...(MANAUS_HOLIDAYS[year]||[])]);}

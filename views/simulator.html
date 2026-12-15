@@ -29,16 +29,22 @@
           <button id="savePayrollConfig" class="btn full">Salvar parâmetros</button>
           <section class="payroll-import" aria-labelledby="workScheduleTitle">
             <div class="section-head"><div><span class="muted">Por data da ocorrência</span><h3 id="workScheduleTitle">Jornadas de trabalho</h3></div></div>
-            <p class="helper">O histórico até 13/12/2026 é preservado. Ative a jornada 5×2 de dezembro apenas no seu perfil. A carga mensal usada como divisor salarial continua independente.</p>
-            <div id="workScheduleList" class="list"></div>
-            <button id="applyDecemberSchedule" type="button" class="btn secondary full">Ativar 14–31/12/2026 · 07:30–16:54 (42h)</button>
-            <details class="sp52-details"><summary>+ Adicionar nova vigência 5×2</summary>
-              <p class="helper">Informe um período confirmado, sem sobreposição. Após a última vigência, registre somente as horas extras até cadastrar o próximo horário.</p>
-              <div class="two-col"><label>Válida de<input id="scheduleFrom" type="date" min="2026-12-14"></label><label>Até<input id="scheduleTo" type="date" min="2026-12-14"></label></div>
-              <div class="two-col"><label>Entrada<input id="scheduleStart" type="time" value="07:30"></label><label>Saída<input id="scheduleEnd" type="time" value="16:54"></label></div>
-              <label>Intervalo (minutos)<input id="scheduleBreak" type="number" min="0" max="720" step="1" value="60"></label>
-              <button id="addWorkSchedule" type="button" class="btn secondary full">Salvar nova vigência</button>
-            </details>
+            <p class="helper">Opcional e individual por perfil. Use o modo manual para lançar apenas horas extras ou ative o cálculo por jornada se trabalhar em escala 5×2. O divisor salarial continua independente.</p>
+            <div class="work-schedule-mode"><div><strong id="workScheduleMode">Modo manual ativo</strong><p class="helper">As vigências salvas são mantidas ao desativar.</p></div><button id="toggleWorkSchedules" type="button" class="btn secondary" aria-pressed="false">Ativar jornada automática</button></div>
+            <div id="workScheduleList" class="list" hidden></div>
+            <div id="workScheduleSettings" hidden>
+              <details class="sp52-details"><summary>+ Adicionar nova vigência 5×2</summary>
+                <p class="helper">Informe o horário da sua empresa e um período sem sobreposição. Fora das vigências, registre somente as horas extras.</p>
+                <div class="two-col"><label>Válida de<input id="scheduleFrom" type="date"></label><label>Até<input id="scheduleTo" type="date"></label></div>
+                <div class="two-col"><label>Entrada<input id="scheduleStart" type="time"></label><label>Saída<input id="scheduleEnd" type="time"></label></div>
+                <label>Intervalo (minutos)<input id="scheduleBreak" type="number" min="0" max="1439" step="1" value="60"></label>
+                <button id="addWorkSchedule" type="button" class="btn secondary full">Salvar nova vigência</button>
+              </details>
+              <details id="workSchedulePreset" class="sp52-details"><summary>Modelo específico de empresa (opcional)</summary>
+                <p class="helper">Use apenas se este for o seu horário. O modelo não é padrão do SaldoPlan.</p>
+                <button id="applyDecemberSchedule" type="button" class="btn secondary full">Bajaj · 14–31/12/2026 · 07:30–16:54 (42h)</button>
+              </details>
+            </div>
             <p id="workScheduleStatus" class="helper" role="status" aria-live="polite"></p>
           </section>
           <section class="payroll-import">

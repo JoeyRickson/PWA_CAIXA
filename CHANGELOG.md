@@ -1,3 +1,9 @@
+## v5.4.2 — Jornadas opcionais por perfil (15/12/2026)
+- Modo manual por padrão em perfis sem jornadas; modo por jornada preservado em perfis existentes.
+- Ativação/desativação com aviso de recálculo, sem excluir vigências, lançamentos ou parâmetros salariais.
+- Novas vigências 5×2 com horários livres; modelo Bajaj separado e opcional, histórico anterior protegido nos perfis migrados.
+- Sem sugestões de horário de uma empresa no modo manual. Cache PWA atualizado.
+
 ## v5.4.1 — Layout das jornadas (15/12/2026)
 - Cartões responsivos com período, horário e carga legíveis, sem a coluna de ícone dos lançamentos.
 - Oculta o botão de ativação quando já existe vigência sobreposta.

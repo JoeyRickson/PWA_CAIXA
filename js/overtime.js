@@ -12,7 +12,7 @@ function currentExtraDraft(){return {date:document.querySelector('#extraDate').v
 function applyExtraTimeSuggestion(){
   const start=document.querySelector('#extraStart'),end=document.querySelector('#extraEnd');
   if(extraSuggestedTimes&&(start.value!==extraSuggestedTimes.start||end.value!==extraSuggestedTimes.end))return;
-  const date=document.querySelector('#extraDate').value,s=workScheduleForDate(date)||(!getWorkSchedules().length&&validScheduleDate(date)?LEGACY_WORK_SCHEDULE:null);
+  const date=document.querySelector('#extraDate').value,s=workScheduleForDate(date);
   const nextStart=s?.end||'',nextEnd=s?`${String(Math.floor((timeToMinutes(s.end)+120)%1440/60)).padStart(2,'0')}:${String((timeToMinutes(s.end)+120)%60).padStart(2,'0')}`:'';
   start.value=nextStart;end.value=nextEnd;extraSuggestedTimes={start:nextStart,end:nextEnd};
 }
@@ -26,16 +26,30 @@ extraForm.addEventListener('submit',e=>{e.preventDefault();const id=document.que
 document.querySelector('#deleteExtra').onclick=()=>{const id=document.querySelector('#extraId').value;if(!id||!confirm('Excluir este registro de hora extra?'))return;state.overtimeLogs=state.overtimeLogs.filter(x=>x.id!==id);save();extraDlg.close();renderAll()};
 
 
-function saveWorkSchedule(schedule){
-  const status=document.querySelector('#workScheduleStatus');
-  if(!validWorkSchedule(schedule)){status.textContent='Informe datas válidas a partir de 14/12/2026, entrada, saída e intervalo válidos.';return false;}
-  const schedules=getWorkSchedules();
+function setWorkSchedulesEnabled(enabled){
+  const config=state.payrollConfig,status=document.querySelector('#workScheduleStatus');
+  if(enabled===workSchedulesEnabled(config))return true;
+  const schedules=getWorkSchedules(config);
+  if(schedules.length&&!confirm(enabled?'Reativar as jornadas salvas? Os registros nas vigências serão recalculados pela jornada.':'Desativar o cálculo por jornada? Os registros nas vigências passam a contar integralmente como HE (menos o almoço informado). Os totais podem mudar. As jornadas salvas não serão excluídas.'))return false;
+  config.workScheduleLegacy=hasLegacyWorkSchedule(config);
+  config.workSchedulesEnabled=enabled;
+  save();renderAll();status.textContent=enabled?'Modo por jornada ativado neste perfil.':'Modo manual ativado. As vigências continuam salvas.';return true;
+}
+function saveWorkSchedule(schedule,{preset=false}={}){
+  const status=document.querySelector('#workScheduleStatus'),config=state.payrollConfig;
+  const schedules=getWorkSchedules(config);
+  const legacy=hasLegacyWorkSchedule(config)||(preset&&!schedules.some(s=>s.from<WORK_SCHEDULE_CUTOFF));
+  if(!validWorkSchedule(schedule)||(legacy&&schedule.from<WORK_SCHEDULE_CUTOFF)){status.textContent=legacy?'Informe datas válidas a partir de 14/12/2026, entrada, saída e intervalo válidos.':'Informe datas, entrada, saída e intervalo válidos.';return false;}
   if(schedules.some(s=>s.from<=schedule.to&&s.to>=schedule.from)){status.textContent='Já existe uma vigência neste período. Não é permitido sobrepor jornadas.';return false;}
-  if(!confirm(`Aplicar jornada de ${formatDate(schedule.from)} a ${formatDate(schedule.to)}? Registros nesse período serão calculados pela nova jornada. Até 13/12 nada muda.`))return false;
-  state.payrollConfig.workSchedules=[...schedules,{...schedule}].sort((a,b)=>a.from.localeCompare(b.from));
+  const effect=!workSchedulesEnabled(config)&&schedules.length?' Todas as vigências salvas também serão reativadas.':'';
+  if(!confirm(`Aplicar jornada de ${formatDate(schedule.from)} a ${formatDate(schedule.to)}? Registros nesse período serão calculados pela nova jornada.${effect}`))return false;
+  config.workScheduleLegacy=legacy;
+  config.workSchedulesEnabled=true;
+  config.workSchedules=[...schedules,{...schedule}].sort((a,b)=>a.from.localeCompare(b.from));
   save();renderAll();status.textContent='Jornada salva neste perfil.';return true;
 }
-document.querySelector('#applyDecemberSchedule').onclick=()=>saveWorkSchedule(DECEMBER_WORK_SCHEDULE);
+document.querySelector('#toggleWorkSchedules').onclick=()=>setWorkSchedulesEnabled(!workSchedulesEnabled());
+document.querySelector('#applyDecemberSchedule').onclick=()=>saveWorkSchedule(DECEMBER_WORK_SCHEDULE,{preset:true});
 document.querySelector('#addWorkSchedule').onclick=()=>{
   const value=id=>document.querySelector('#'+id).value;
   const rawBreak=value('scheduleBreak');
