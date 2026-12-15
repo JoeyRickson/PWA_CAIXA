@@ -26,3 +26,15 @@
 @import url('./css/v5.css?v=5.0.0');
 
 @import url('./css/v51-live.css?v=5.1.0');
+
+
+/* v5.4.1 — jornadas: cartões independentes da grade de lançamentos */
+#workScheduleList{gap:10px;margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+#workScheduleList .work-schedule-card{display:grid;gap:9px;min-width:0;padding:14px;background:var(--surface-2);border:1px solid var(--line);border-radius:15px;color:var(--ink)}
+#workScheduleList .work-schedule-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+#workScheduleList .work-schedule-heading strong{font-size:.88rem;overflow-wrap:anywhere}
+#workScheduleList .work-schedule-heading span{font-size:.76rem;color:var(--muted)}
+#workScheduleList .work-schedule-time{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+#workScheduleList .work-schedule-meta{display:flex;flex-wrap:wrap;gap:5px 14px;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+#applyDecemberSchedule[hidden]{display:none!important}
+#applyDecemberSchedule:not([hidden]){margin-bottom:10px}

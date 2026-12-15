@@ -50,5 +50,5 @@ assert(view.indexOf('id="fgtsAccountSelect"') < view.indexOf('id="fgtsAccountsTo
 const index=fs.readFileSync(path.join(project,'index.html'),'utf8');
 assert(index.includes('v521-fgts.css?v=5.2.1'));
 const sw=fs.readFileSync(path.join(project,'sw.js'),'utf8');
-assert(sw.includes('fgts.html?v=5.4.0'));
+assert(sw.includes('fgts.html?v=5.4.1'));
 console.log('FGTS por empresa v5.2.1: verificacoes PASS (extrato, depositos, saques, data futura, historico e layout)');

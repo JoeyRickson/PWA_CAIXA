@@ -73,9 +73,14 @@ function calculateExtraRecord(r,config=state.payrollConfig){
 function renderWorkSchedules(){
   const list=document.querySelector('#workScheduleList');if(!list)return;
   const schedules=getWorkSchedules();
-  list.innerHTML=`<div class="item"><span class="item-main"><strong>Até 13/12/2026 · 44h/semana</strong><span>07:30–17:18 · intervalo 60 min · histórico preservado</span></span></div>`+schedules.map(s=>`<div class="item"><span class="item-main"><strong>${formatDate(s.from)} a ${formatDate(s.to)} · ${hoursLabel(scheduleMinutes(s)*5/60)}/semana</strong><span>${s.start}–${s.end} · intervalo ${s.breakMinutes} min · 5×2</span></span></div>`).join('');
+  const card=(s,label,period)=>`<article class="work-schedule-card"><div class="work-schedule-heading"><strong>${label}</strong><span>${period}</span></div><div class="work-schedule-time">${s.start} – ${s.end}</div><div class="work-schedule-meta"><span>${hoursLabel(scheduleMinutes(s)*5/60)} semanais</span><span>${hoursLabel(scheduleMinutes(s)/60)} diárias</span><span>${s.breakMinutes} min de intervalo</span></div></article>`;
+  list.innerHTML=card(LEGACY_WORK_SCHEDULE,'Jornada anterior · histórico preservado','Até 13/12/2026')+schedules.map(s=>card(s,'Jornada 5×2',`${formatDate(s.from)} a ${formatDate(s.to)}`)).join('');
   const preset=document.querySelector('#applyDecemberSchedule');
-  if(preset)preset.disabled=schedules.some(s=>s.from<=DECEMBER_WORK_SCHEDULE.to&&s.to>=DECEMBER_WORK_SCHEDULE.from);
+  if(preset){
+    const covered=schedules.some(s=>s.from<=DECEMBER_WORK_SCHEDULE.to&&s.to>=DECEMBER_WORK_SCHEDULE.from);
+    preset.disabled=covered;
+    preset.hidden=covered;
+  }
 }
 function getAllHolidays(year){return new Set([...(NATIONAL_HOLIDAYS[year]||[]),...(AMAZONAS_HOLIDAYS[year]||[]),...(MANAUS_HOLIDAYS[year]||[])]);}
 function getDSRCalendar(monthKeyValue){

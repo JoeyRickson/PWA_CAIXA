@@ -1,3 +1,8 @@
+## v5.4.1 — Layout das jornadas (15/12/2026)
+- Cartões responsivos com período, horário e carga legíveis, sem a coluna de ícone dos lançamentos.
+- Oculta o botão de ativação quando já existe vigência sobreposta.
+- Cálculos, dados e regras de vigência mantidos; cache PWA atualizado.
+
 ## v5.4.0 — Jornada por vigência (15/12/2026)
 - Jornada 5×2 de 14 a 31/12/2026 (07:30–16:54, 1h de intervalo, 42h semanais), ativada por perfil em Simulação.
 - Histórico até 13/12 preservado, inclusive regras de adicional noturno e registros integrais.
