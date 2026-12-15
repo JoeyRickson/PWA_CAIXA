@@ -1,3 +1,10 @@
+## v5.4.0 — Jornada por vigência (15/12/2026)
+- Jornada 5×2 de 14 a 31/12/2026 (07:30–16:54, 1h de intervalo, 42h semanais), ativada por perfil em Simulação.
+- Histórico até 13/12 preservado, inclusive regras de adicional noturno e registros integrais.
+- Vigências adicionais sem sobreposição; datas sem vigência seguem registro manual de HE, sem presumir horário.
+- Dias úteis contam apenas tempo fora da jornada; exceção explícita para HE dentro do horário. Sábados 50%, domingos/feriados marcados 100%, classificação pela data inicial mantida.
+- Divisor mensal, impostos, DSR, competência, importação de folha e dados de perfis mantidos.
+
 ## v5.3.4 — Imagens nas notícias (21/10/2026)
 - Acrescentado feed direto da Agência Brasil para ampliar matérias com imagens e links de origem.
 - Extração opcional e limitada da imagem Open Graph para páginas originais de domínios confiáveis.

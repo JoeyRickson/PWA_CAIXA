@@ -1,18 +1,47 @@
 // Horas extras
 // Horas extras
+let extraSuggestedTimes=null;
 const extraDlg=document.querySelector('#extraDialog'),extraForm=document.querySelector('#extraForm');
 function openExtra(obj=null){
   const monthCfg=payrollMonthConfig();if(!obj&&monthCfg.referenceHours&&state.overtimeLogs.filter(
   x => payrollCompetenceKey(x.date) === simKey()
 ).length === 0){if(!confirm('Esta competência está usando a referência do contracheque. Ao adicionar um registro real, a referência será removida. Continuar?'))return;monthCfg.referenceHours=null;save()}
-  extraForm.reset();document.querySelector('#extraId').value=obj?.id||'';document.querySelector('#extraFormTitle').textContent=obj?'Editar registro':'Novo registro';document.querySelector('#extraDate').value=obj?.date||baseDate(simCursor);document.querySelector('#extraDescription').value=obj?.description||'';document.querySelector('#extraStart').value=obj?.start||'17:18';document.querySelector('#extraEnd').value=obj?.end||'19:18';document.querySelector('#extraDeductLunch').checked=!!obj?.deductLunch;document.querySelector('#extraLunchStart').value=obj?.lunchStart||'11:00';document.querySelector('#extraLunchEnd').value=obj?.lunchEnd||'12:00';document.querySelector('#extraHoliday').checked=!!obj?.holiday;document.querySelector('#lunchFields').classList.toggle('hidden',!obj?.deductLunch);document.querySelector('#deleteExtra').classList.toggle('hidden',!obj);updateExtraPreview();extraDlg.showModal();
+  extraForm.reset();document.querySelector('#extraId').value=obj?.id||'';document.querySelector('#extraFormTitle').textContent=obj?'Editar registro':'Novo registro';document.querySelector('#extraDate').value=obj?.date||baseDate(simCursor);document.querySelector('#extraDescription').value=obj?.description||'';extraSuggestedTimes=null;document.querySelector('#extraStart').value=obj?.start||'';document.querySelector('#extraEnd').value=obj?.end||'';if(!obj)applyExtraTimeSuggestion();document.querySelector('#extraManual').checked=!!obj?.manualExtra;document.querySelector('#extraDeductLunch').checked=!!obj?.deductLunch;document.querySelector('#extraLunchStart').value=obj?.lunchStart||'11:00';document.querySelector('#extraLunchEnd').value=obj?.lunchEnd||'12:00';document.querySelector('#extraHoliday').checked=!!obj?.holiday;document.querySelector('#lunchFields').classList.toggle('hidden',!obj?.deductLunch);document.querySelector('#deleteExtra').classList.toggle('hidden',!obj);updateExtraPreview();extraDlg.showModal();
 }
-function currentExtraDraft(){return {date:document.querySelector('#extraDate').value,start:document.querySelector('#extraStart').value,end:document.querySelector('#extraEnd').value,deductLunch:document.querySelector('#extraDeductLunch').checked,lunchStart:document.querySelector('#extraLunchStart').value,lunchEnd:document.querySelector('#extraLunchEnd').value,holiday:document.querySelector('#extraHoliday').checked}}
-function updateExtraPreview(){const c=calculateExtraRecord(currentExtraDraft());document.querySelector('#extraPreview').textContent=`Total calculado: ${hoursLabel(c.minutes/60)} · HE ${c.is100?'100%':'50%'}: ${hoursLabel(c.minutes/60)} · adicional noturno: ${hoursLabel(c.nightHours||0)}`}
-['#extraDate','#extraStart','#extraEnd','#extraLunchStart','#extraLunchEnd','#extraHoliday'].forEach(sel=>document.querySelector(sel).addEventListener('input',updateExtraPreview));document.querySelector('#extraDeductLunch').addEventListener('change',e=>{document.querySelector('#lunchFields').classList.toggle('hidden',!e.target.checked);updateExtraPreview()});
+function currentExtraDraft(){return {date:document.querySelector('#extraDate').value,start:document.querySelector('#extraStart').value,end:document.querySelector('#extraEnd').value,deductLunch:document.querySelector('#extraDeductLunch').checked,lunchStart:document.querySelector('#extraLunchStart').value,lunchEnd:document.querySelector('#extraLunchEnd').value,holiday:document.querySelector('#extraHoliday').checked,manualExtra:document.querySelector('#extraManual').checked}}
+function applyExtraTimeSuggestion(){
+  const start=document.querySelector('#extraStart'),end=document.querySelector('#extraEnd');
+  if(extraSuggestedTimes&&(start.value!==extraSuggestedTimes.start||end.value!==extraSuggestedTimes.end))return;
+  const date=document.querySelector('#extraDate').value,s=workScheduleForDate(date)||(!getWorkSchedules().length&&validScheduleDate(date)?LEGACY_WORK_SCHEDULE:null);
+  const nextStart=s?.end||'',nextEnd=s?`${String(Math.floor((timeToMinutes(s.end)+120)%1440/60)).padStart(2,'0')}:${String((timeToMinutes(s.end)+120)%60).padStart(2,'0')}`:'';
+  start.value=nextStart;end.value=nextEnd;extraSuggestedTimes={start:nextStart,end:nextEnd};
+}
+function updateExtraPreview(){const draft=currentExtraDraft(),s=workScheduleForDate(draft.date),c=calculateExtraRecord(draft);
+  document.querySelector('#extraManualRow').classList.toggle('hidden',!s||s.legacy||draft.holiday||[0,6].includes(scheduleDay(draft.date)));
+  document.querySelector('#extraScheduleInfo').textContent=workScheduleDescription(draft.date,draft.holiday,draft.manualExtra);document.querySelector('#extraPreview').textContent=`Total calculado: ${hoursLabel(c.minutes/60)} · HE ${c.is100?'100%':'50%'}: ${hoursLabel(c.minutes/60)} · adicional noturno: ${hoursLabel(c.nightHours||0)}`}
+document.querySelector('#extraDate').addEventListener('input',()=>{if(!document.querySelector('#extraId').value)applyExtraTimeSuggestion();updateExtraPreview()});
+['#extraStart','#extraEnd','#extraLunchStart','#extraLunchEnd','#extraHoliday','#extraManual'].forEach(sel=>document.querySelector(sel).addEventListener('input',updateExtraPreview));document.querySelector('#extraDeductLunch').addEventListener('change',e=>{document.querySelector('#lunchFields').classList.toggle('hidden',!e.target.checked);updateExtraPreview()});
 document.querySelector('#closeExtraDialog').onclick=()=>extraDlg.close();
-extraForm.addEventListener('submit',e=>{e.preventDefault();const id=document.querySelector('#extraId').value,obj={id:id||uid(),date:document.querySelector('#extraDate').value,description:document.querySelector('#extraDescription').value.trim(),start:document.querySelector('#extraStart').value,end:document.querySelector('#extraEnd').value,deductLunch:document.querySelector('#extraDeductLunch').checked,lunchStart:document.querySelector('#extraLunchStart').value,lunchEnd:document.querySelector('#extraLunchEnd').value,holiday:document.querySelector('#extraHoliday').checked};const c=calculateExtraRecord(obj);if(!obj.date||!obj.description||!obj.start||!obj.end||c.minutes<=0)return;const ix=state.overtimeLogs.findIndex(x=>x.id===id);if(ix>=0)state.overtimeLogs[ix]=obj;else state.overtimeLogs.push(obj);save();extraDlg.close();renderAll()});
+extraForm.addEventListener('submit',e=>{e.preventDefault();const id=document.querySelector('#extraId').value,obj={id:id||uid(),date:document.querySelector('#extraDate').value,description:document.querySelector('#extraDescription').value.trim(),start:document.querySelector('#extraStart').value,end:document.querySelector('#extraEnd').value,deductLunch:document.querySelector('#extraDeductLunch').checked,lunchStart:document.querySelector('#extraLunchStart').value,lunchEnd:document.querySelector('#extraLunchEnd').value,holiday:document.querySelector('#extraHoliday').checked};if(document.querySelector('#extraManual').checked)obj.manualExtra=true;const c=calculateExtraRecord(obj);if(!obj.date||!obj.description||!obj.start||!obj.end)return;if(c.minutes<=0){alert('Nenhuma hora extra calculada. Confira a jornada, o intervalo ou marque a exceção quando aplicável.');return;}const ix=state.overtimeLogs.findIndex(x=>x.id===id);if(ix>=0)state.overtimeLogs[ix]=obj;else state.overtimeLogs.push(obj);save();extraDlg.close();renderAll()});
 document.querySelector('#deleteExtra').onclick=()=>{const id=document.querySelector('#extraId').value;if(!id||!confirm('Excluir este registro de hora extra?'))return;state.overtimeLogs=state.overtimeLogs.filter(x=>x.id!==id);save();extraDlg.close();renderAll()};
+
+
+function saveWorkSchedule(schedule){
+  const status=document.querySelector('#workScheduleStatus');
+  if(!validWorkSchedule(schedule)){status.textContent='Informe datas válidas a partir de 14/12/2026, entrada, saída e intervalo válidos.';return false;}
+  const schedules=getWorkSchedules();
+  if(schedules.some(s=>s.from<=schedule.to&&s.to>=schedule.from)){status.textContent='Já existe uma vigência neste período. Não é permitido sobrepor jornadas.';return false;}
+  if(!confirm(`Aplicar jornada de ${formatDate(schedule.from)} a ${formatDate(schedule.to)}? Registros nesse período serão calculados pela nova jornada. Até 13/12 nada muda.`))return false;
+  state.payrollConfig.workSchedules=[...schedules,{...schedule}].sort((a,b)=>a.from.localeCompare(b.from));
+  save();renderAll();status.textContent='Jornada salva neste perfil.';return true;
+}
+document.querySelector('#applyDecemberSchedule').onclick=()=>saveWorkSchedule(DECEMBER_WORK_SCHEDULE);
+document.querySelector('#addWorkSchedule').onclick=()=>{
+  const value=id=>document.querySelector('#'+id).value;
+  const rawBreak=value('scheduleBreak');
+  const s={from:value('scheduleFrom'),to:value('scheduleTo'),start:value('scheduleStart'),end:value('scheduleEnd'),breakMinutes:rawBreak===''?NaN:Number(rawBreak)};
+  if(saveWorkSchedule(s)){document.querySelector('#scheduleFrom').value='';document.querySelector('#scheduleTo').value='';}
+};
 
 document.querySelector('#savePayrollConfig').onclick=()=>{state.payrollConfig.baseSalary=money(document.querySelector('#simBaseSalary').value);state.payrollConfig.monthlyHours=Math.max(1,decimal(document.querySelector('#simMonthlyHours').value));state.payrollConfig.advance=money(document.querySelector('#simAdvance').value);state.payrollConfig.nightPct=Math.max(0,decimal(document.querySelector('#simNightPct').value));state.payrollConfig.extraGoal=Math.max(0,decimal(document.querySelector('#simExtraGoal').value));payrollMonthConfig().holidayCount=Math.max(0,Number(document.querySelector('#simHolidayCount').value||0));save();renderAll();alert('Parâmetros da simulação salvos.')};
 document.querySelector('#payrollImportFile').addEventListener('change',e=>importPayrollFile(e.target.files?.[0]));

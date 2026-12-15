@@ -1,6 +1,6 @@
 function timeToMinutes(t){if(!t)return null;const [h,m]=t.split(':').map(Number);return h*60+m}
 function overlap(a1,a2,b1,b2){return Math.max(0,Math.min(a2,b2)-Math.max(a1,b1))}
-function calculateExtraRecord(r){
+function calculateLegacyExtraRecord(r){
   let start=timeToMinutes(r.start),end=timeToMinutes(r.end);if(start===null||end===null)return {minutes:0,nightMinutes:0,hours50:0,hours100:0};
   if(end<=start)end+=1440;
   let lunchStart=null,lunchEnd=null,lunchMinutes=0;
@@ -12,6 +12,70 @@ function calculateExtraRecord(r){
   night=Math.max(0,night);
   const d=new Date(`${r.date}T12:00:00`);const is100=!!r.holiday||d.getDay()===0;
   return {minutes:total,nightMinutes:night,hours50:is100?0:total/60,hours100:is100?total/60:0,nightHours:night/60,is100};
+}
+// Jornada por data da ocorrência, independente da competência da folha.
+const WORK_SCHEDULE_CUTOFF='2026-12-14';
+const DECEMBER_WORK_SCHEDULE=Object.freeze({from:'2026-12-14',to:'2026-12-31',start:'07:30',end:'16:54',breakMinutes:60});
+const LEGACY_WORK_SCHEDULE=Object.freeze({from:'',to:'2026-12-13',start:'07:30',end:'17:18',breakMinutes:60,legacy:true});
+function validScheduleDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const d=new Date(value+'T12:00:00Z');
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value;
+}
+function validScheduleTime(value){return typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value)}
+function validWorkSchedule(s){
+  return !!s&&validScheduleDate(s.from)&&validScheduleDate(s.to)&&s.from>=WORK_SCHEDULE_CUTOFF&&s.from<=s.to&&validScheduleTime(s.start)&&validScheduleTime(s.end)&&Number.isInteger(s.breakMinutes)&&s.breakMinutes>=0&&timeToMinutes(s.end)-timeToMinutes(s.start)>s.breakMinutes;
+}
+function getWorkSchedules(config=state.payrollConfig){
+  return (Array.isArray(config?.workSchedules)?config.workSchedules:[]).filter(validWorkSchedule).slice().sort((a,b)=>a.from.localeCompare(b.from));
+}
+function workScheduleForDate(date,config=state.payrollConfig){
+  if(!validScheduleDate(date))return null;
+  if(date<WORK_SCHEDULE_CUTOFF)return LEGACY_WORK_SCHEDULE;
+  return getWorkSchedules(config).find(s=>date>=s.from&&date<=s.to)||null;
+}
+function scheduleDay(date){return new Date(date+'T12:00:00Z').getUTCDay()}
+function scheduleMinutes(s){return timeToMinutes(s.end)-timeToMinutes(s.start)-s.breakMinutes}
+function workScheduleDescription(date,holiday=false,manual=false,config=state.payrollConfig){
+  const s=workScheduleForDate(date,config);
+  if(!s)return 'Sem jornada cadastrada nesta data: informe somente o intervalo de HE.';
+  if(s.legacy)return 'Jornada histórica: 07:30–17:18. Registro integral preservado.';
+  if(manual||holiday||[0,6].includes(scheduleDay(date)))return 'Registro integral de HE (exceção, sábado, domingo ou feriado).';
+  return `Jornada 5×2: ${s.start}–${s.end} · intervalo ${s.breakMinutes} min. Somente tempo fora da jornada conta como HE.`;
+}
+function subtractExtraWindow(segments,a,b){
+  return segments.flatMap(([start,end])=>{
+    if(b<=start||a>=end)return [[start,end]];
+    return [[start,Math.min(end,a)],[Math.max(start,b),end]].filter(([x,y])=>y>x);
+  });
+}
+function calculateExtraRecord(r,config=state.payrollConfig){
+  const schedule=workScheduleForDate(r.date,config);
+  // Não reinterpretar qualquer lançamento anterior a 14/12 nem datas sem vigência.
+  if(!schedule||schedule.legacy)return calculateLegacyExtraRecord(r);
+  const is100=!!r.holiday||scheduleDay(r.date)===0;
+  if(!validScheduleTime(r.start)||!validScheduleTime(r.end))return {minutes:0,nightMinutes:0,hours50:0,hours100:0,nightHours:0,is100};
+  const start=timeToMinutes(r.start);let end=timeToMinutes(r.end);
+  if(end<=start)end+=1440;
+  let segments=[[start,end]];
+  if(!r.manualExtra&&!r.holiday&&![0,6].includes(scheduleDay(r.date))){
+    segments=subtractExtraWindow(segments,timeToMinutes(schedule.start),timeToMinutes(schedule.end));
+  }
+  if(r.deductLunch&&validScheduleTime(r.lunchStart)&&validScheduleTime(r.lunchEnd)){
+    const a=timeToMinutes(r.lunchStart);let b=timeToMinutes(r.lunchEnd);
+    if(b<=a)b+=1440;
+    for(const offset of [-1440,0,1440])segments=subtractExtraWindow(segments,a+offset,b+offset);
+  }
+  const minutes=segments.reduce((sum,[a,b])=>sum+b-a,0);
+  const nightMinutes=segments.reduce((sum,[a,b])=>sum+overlap(a,b,0,300)+overlap(a,b,1320,1740)+overlap(a,b,2760,2880),0);
+  return {minutes,nightMinutes,hours50:is100?0:minutes/60,hours100:is100?minutes/60:0,nightHours:nightMinutes/60,is100};
+}
+function renderWorkSchedules(){
+  const list=document.querySelector('#workScheduleList');if(!list)return;
+  const schedules=getWorkSchedules();
+  list.innerHTML=`<div class="item"><span class="item-main"><strong>Até 13/12/2026 · 44h/semana</strong><span>07:30–17:18 · intervalo 60 min · histórico preservado</span></span></div>`+schedules.map(s=>`<div class="item"><span class="item-main"><strong>${formatDate(s.from)} a ${formatDate(s.to)} · ${hoursLabel(scheduleMinutes(s)*5/60)}/semana</strong><span>${s.start}–${s.end} · intervalo ${s.breakMinutes} min · 5×2</span></span></div>`).join('');
+  const preset=document.querySelector('#applyDecemberSchedule');
+  if(preset)preset.disabled=schedules.some(s=>s.from<=DECEMBER_WORK_SCHEDULE.to&&s.to>=DECEMBER_WORK_SCHEDULE.from);
 }
 function getAllHolidays(year){return new Set([...(NATIONAL_HOLIDAYS[year]||[]),...(AMAZONAS_HOLIDAYS[year]||[]),...(MANAUS_HOLIDAYS[year]||[])]);}
 function getDSRCalendar(monthKeyValue){
@@ -796,6 +860,7 @@ function renderSimulator(){
   const referenceButton=document.querySelector('#loadJulyReference');if(referenceButton)referenceButton.textContent='Referência set/26';
   document.querySelector('#simMonthLabel').textContent=`${MONTHS[simCursor.getMonth()]} ${simCursor.getFullYear()}`;
   const cfg=state.payrollConfig,monthCfg=payrollMonthConfig();document.querySelector('#simBaseSalary').value=Number(cfg.baseSalary).toFixed(2).replace('.',',');document.querySelector('#simMonthlyHours').value=cfg.monthlyHours;document.querySelector('#simAdvance').value=Number(monthCfg.importedPayroll?.advance??cfg.advance).toFixed(2).replace('.',',');document.querySelector('#simHolidayCount').value=monthCfg.holidayCount||0;document.querySelector('#simNightPct').value=cfg.nightPct;document.querySelector('#simExtraGoal').value=cfg.extraGoal||0;
+  renderWorkSchedules();
   const p=payrollSimulation();
   const importStatus=document.querySelector('#payrollImportStatus');
   const clearImportButton=document.querySelector('#clearPayrollImport');

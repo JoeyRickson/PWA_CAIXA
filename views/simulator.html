@@ -27,6 +27,20 @@
             <label>Meta de HE mensal (h)<input id="simExtraGoal" inputmode="decimal"></label>
           </div>
           <button id="savePayrollConfig" class="btn full">Salvar parâmetros</button>
+          <section class="payroll-import" aria-labelledby="workScheduleTitle">
+            <div class="section-head"><div><span class="muted">Por data da ocorrência</span><h3 id="workScheduleTitle">Jornadas de trabalho</h3></div></div>
+            <p class="helper">O histórico até 13/12/2026 é preservado. Ative a jornada 5×2 de dezembro apenas no seu perfil. A carga mensal usada como divisor salarial continua independente.</p>
+            <div id="workScheduleList" class="list"></div>
+            <button id="applyDecemberSchedule" type="button" class="btn secondary full">Ativar 14–31/12/2026 · 07:30–16:54 (42h)</button>
+            <details class="sp52-details"><summary>+ Adicionar nova vigência 5×2</summary>
+              <p class="helper">Informe um período confirmado, sem sobreposição. Após a última vigência, registre somente as horas extras até cadastrar o próximo horário.</p>
+              <div class="two-col"><label>Válida de<input id="scheduleFrom" type="date" min="2026-12-14"></label><label>Até<input id="scheduleTo" type="date" min="2026-12-14"></label></div>
+              <div class="two-col"><label>Entrada<input id="scheduleStart" type="time" value="07:30"></label><label>Saída<input id="scheduleEnd" type="time" value="16:54"></label></div>
+              <label>Intervalo (minutos)<input id="scheduleBreak" type="number" min="0" max="720" step="1" value="60"></label>
+              <button id="addWorkSchedule" type="button" class="btn secondary full">Salvar nova vigência</button>
+            </details>
+            <p id="workScheduleStatus" class="helper" role="status" aria-live="polite"></p>
+          </section>
           <section class="payroll-import">
             <div class="section-head"><div><span class="muted">Preenchimento opcional</span><h3>Importar folha</h3></div></div>
             <p class="helper">Escolha a competência acima e importe o demonstrativo em PDF ou como imagem. A leitura é feita neste navegador; o arquivo não é enviado. Confira os campos reconhecidos antes de aplicar. Você também pode continuar preenchendo tudo manualmente.</p>
