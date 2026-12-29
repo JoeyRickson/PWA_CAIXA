@@ -220,8 +220,8 @@ function go(view){document.querySelectorAll('.view').forEach(v=>v.classList.remo
 // Navegação e atalhos
 addEventListener('click',e=>{
   const nav=e.target.closest('[data-nav]');if(nav){go(nav.dataset.nav);return}
-  const action=e.target.closest('[data-action]');if(action){if(action.dataset.action==='new-income')openEntry('income');else if(action.dataset.action==='new-fixed')openTemplate();else if(action.dataset.action==='new-saving')openSaving();else if(action.dataset.action==='new-extra')openExtra();else openEntry('expense');return}
-  const cycleExtra=e.target.closest('[data-cycle-extra-toggle]');if(cycleExtra){const t=state.transactions.find(x=>x.id===cycleExtra.dataset.cycleExtraToggle&&x.kind==='income'&&x.incomeType==='extra');if(t){t.cycleInclude=t.cycleInclude!==true;save();renderAll()}return}
+  const action=e.target.closest('[data-action]');if(action){if(action.dataset.action==='new-income')openEntry('income');else if(action.dataset.action==='new-bonus')openEntry('income',null,'bonus');else if(action.dataset.action==='new-carryover')openEntry('income',null,'saved');else if(action.dataset.action==='new-extra')openEntry('income',null,'extra');else if(action.dataset.action==='new-fixed')openTemplate();else if(action.dataset.action==='new-saving')openSaving();else openEntry('expense');return}
+  const cycleExtra=e.target.closest('[data-cycle-extra-toggle]');if(cycleExtra){const t=state.transactions.find(x=>x.id===cycleExtra.dataset.cycleExtraToggle&&x.kind==='income'&&['extra','bonus','saved','flash'].includes(x.incomeType));if(t){t.cycleInclude=t.cycleInclude!==true;save();renderAll()}return}
   const edit=e.target.closest('[data-edit]');if(edit){const t=state.transactions.find(x=>x.id===edit.dataset.edit);if(t)openEntry(t.kind,t);return}
   const templ=e.target.closest('[data-template]');if(templ){openTemplate(state.fixedTemplates.find(t=>t.id===templ.dataset.template));return}
   const sedit=e.target.closest('[data-saving-edit]');if(sedit){openSaving(state.savings.find(x=>x.id===sedit.dataset.savingEdit));return}
@@ -445,5 +445,8 @@ addEventListener('change',e=>{
   }
 });
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');filter=c.dataset.filter;renderTransactions()});
+document.querySelector('#transactionSearch').addEventListener('input',renderTransactions);
+document.querySelector('#transactionCategoryFilter').addEventListener('change',renderTransactions);
+document.querySelector('#transactionStatusFilter').addEventListener('change',renderTransactions);
 document.querySelector('#dismissImportNote').onclick=()=>{state.importNote=false;save();renderDashboard()};
 document.querySelectorAll('[data-theme-option]').forEach(b=>b.onclick=()=>{state.settings.theme=b.dataset.themeOption;save({backupOld:false,cloud:false,history:false});applyTheme();renderData()});

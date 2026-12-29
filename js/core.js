@@ -109,6 +109,7 @@ const seed={
   budgets:[],
   monthlyClosings:[],
   fixedTemplates:[],
+  expenseCategories:['Moradia','Internet','Telefone','Educação','Cartão','Alimentação','Mercado','Transporte','Saúde','Lazer','Assinaturas','Outros'],
   savingTemplates:[],
   savings:[],
   overtimeLogs:[],
@@ -254,6 +255,11 @@ function migrateState(raw){
     :[];
   migrated.transactions=Array.isArray(raw.transactions)?raw.transactions:base.transactions;
   migrated.transactions=migrated.transactions.map(x=>x.description==='Crédito Flash'?{...x,description:migrated.settings.bonusName||'Bônus'}:x);
+  migrated.expenseCategories=[...new Set([
+    ...base.expenseCategories,
+    ...(Array.isArray(raw.expenseCategories)?raw.expenseCategories:[]),
+    ...migrated.transactions.filter(x=>x.kind==='expense').map(x=>x.category)
+  ].map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   migrated.fixedTemplates=Array.isArray(raw.fixedTemplates)?raw.fixedTemplates:[];
   migrated.savingTemplates=Array.isArray(raw.savingTemplates)?raw.savingTemplates:[];
   migrated.savings=Array.isArray(raw.savings)?raw.savings:[];
@@ -428,17 +434,21 @@ function metrics(){
 
 function transactionDay(x){return Number(String(x?.date||'').slice(8,10))||0}
 function cycleWindow(kind){
-  const tx=transactions(),isFirst=kind==='first',startDay=isFirst?10:20,[year,month]=key().split('-').map(Number),endDay=isFirst?18:new Date(year,month,0).getDate();
+  const tx=transactions(),monthKey=key(),isFirst=kind==='first',startDay=isFirst?10:20,[year,month]=monthKey.split('-').map(Number),endDay=isFirst?18:new Date(year,month,0).getDate();
   const salaryIncomes=tx.filter(x=>x.kind==='income'&&x.incomeType===kind);
-  const extraItems=tx.filter(x=>x.kind==='income'&&x.incomeType==='extra'&&transactionDay(x)>=startDay&&transactionDay(x)<=endDay);
+  const extraItems=tx.filter(x=>x.kind==='income'&&['extra','bonus','saved','flash'].includes(x.incomeType)&&transactionDay(x)>=startDay&&transactionDay(x)<=endDay);
   const includedExtraItems=extraItems.filter(x=>x.cycleInclude===true);
-  const incomes=[...salaryIncomes,...includedExtraItems],expenses=tx.filter(x=>x.kind==='expense'&&x.paySource==='cash'&&transactionDay(x)>=startDay&&transactionDay(x)<=endDay);
-  const receivedItems=incomes.filter(x=>x.status==='realized'),plannedIncomeItems=incomes.filter(x=>x.status==='planned'),paidItems=expenses.filter(x=>x.status==='realized'),plannedExpenseItems=expenses.filter(x=>x.status==='planned');
+  const incomes=[...salaryIncomes,...includedExtraItems];
+  const allExpenses=state.transactions.filter(x=>x.kind==='expense'&&x.paySource==='cash');
+  const paidItems=allExpenses.filter(x=>x.status==='realized'&&(x.paidDate||x.date).slice(0,7)===monthKey&&transactionDay({date:x.paidDate||x.date})>=startDay&&transactionDay({date:x.paidDate||x.date})<=endDay);
+  const dueExpenses=allExpenses.filter(x=>x.status==='planned'&&x.date.slice(0,7)===monthKey&&transactionDay(x)>=startDay&&transactionDay(x)<=endDay);
+  const carriedExpenses=isFirst?allExpenses.filter(x=>x.status==='planned'&&x.date.slice(0,7)<monthKey):[];
+  const receivedItems=incomes.filter(x=>x.status==='realized'),plannedIncomeItems=incomes.filter(x=>x.status==='planned'),plannedExpenseItems=[...dueExpenses,...carriedExpenses];
   const received=sum(receivedItems),plannedIncome=sum(plannedIncomeItems),paid=sum(paidItems),plannedExpense=sum(plannedExpenseItems),incomeTotal=received+plannedIncome,expenseTotal=paid+plannedExpense;
   const hasReceived=received>0,actualLeft=hasReceived?round2(received-paid):0,projectedLeft=round2(incomeTotal-expenseTotal);
   const salaryReceivedItems=salaryIncomes.filter(x=>x.status==='realized'),salaryPlannedItems=salaryIncomes.filter(x=>x.status==='planned');
   const incomeDates=[...salaryReceivedItems].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>x.date),plannedDates=[...salaryPlannedItems].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>x.date);
-  return {kind,title:isFirst?'Quinzena':'Final do mês',startDay,endDay,received,plannedIncome,paid,plannedExpense,incomeTotal,expenseTotal,hasReceived,actualLeft,projectedLeft,receivedItems,plannedIncomeItems,paidItems,plannedExpenseItems,incomeDates,plannedDates,extraItems,includedExtraItems};
+  return {kind,title:isFirst?'Quinzena':'Final do mês',startDay,endDay,received,plannedIncome,paid,plannedExpense,incomeTotal,expenseTotal,hasReceived,actualLeft,projectedLeft,receivedItems,plannedIncomeItems,paidItems,plannedExpenseItems,incomeDates,plannedDates,extraItems,includedExtraItems,carriedExpenses};
 }
 function cycleStatus(c){return c.hasReceived?{text:'Recebido',ok:true}:c.plannedIncome>0?{text:'Previsto',ok:false}:{text:'Sem entrada',ok:false}}
 function cycleDateText(c){
@@ -451,13 +461,13 @@ function cycleExpenseListHtml(items){
   return items.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(itemHtml).join('');
 }
 function cycleExtraListHtml(items){
-  if(!items.length)return '<div class="empty">Nenhuma entrada extra registrada neste período.</div>';
+  if(!items.length)return '<div class="empty">Nenhuma entrada extra, bônus ou sobra anterior neste período.</div>';
   return items.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>{
-    const included=x.cycleInclude===true,status=x.status==='planned'?'Previsto':'Realizado';
+    const included=x.cycleInclude===true,status=x.status==='planned'?'Previsto':'Realizado',type=incomeLabel(x.incomeType);
     return `<div class="cycle-extra-item">
       <div class="cycle-extra-copy">
-        <strong>${escapeHtml(x.description||'Entrada extra')}</strong>
-        <span>${formatDate(x.date)} · ${status} · ${fmt.format(x.amount)}</span>
+        <strong>${escapeHtml(x.description||type)}</strong>
+        <span>${formatDate(x.date)} · ${escapeHtml(type)} · ${status} · ${fmt.format(x.amount)}</span>
       </div>
       <button type="button" class="cycle-extra-toggle ${included?'active':''}" data-cycle-extra-toggle="${x.id}" aria-pressed="${included?'true':'false'}">${included?'Considerando':'Ignorado'}</button>
     </div>`;
@@ -484,8 +494,8 @@ function cycleCardHtml(c){
     </div>
     ${hasProjection?`<div class="cycle-projection"><span>Projeção após previstos</span><strong class="${c.projectedLeft<0?'negative':''}">${fmt.format(c.projectedLeft)}</strong></div>`:''}
     <details class="cycle-details cycle-extra-organizer">
-      <summary>Organizar extras (${c.includedExtraItems.length}/${c.extraItems.length} considerados)</summary>
-      <p class="helper small-text">Extras entram neste ciclo pela data do lançamento. Marque apenas os valores que devem compor a sobra.</p>
+      <summary>Entradas variáveis no ciclo (${c.includedExtraItems.length}/${c.extraItems.length} consideradas)</summary>
+      <p class="helper small-text">Extras, bônus e sobras anteriores entram pela data do lançamento. Marque os valores que devem compor a sobra.</p>
       <div class="cycle-extra-list">${cycleExtraListHtml(c.extraItems)}</div>
     </details>
     <details class="cycle-details">
@@ -510,7 +520,7 @@ function renderCycles(){
       <div><span>Sobra do final</span><strong class="${second.actualLeft<0?'negative':''}">${second.hasReceived?fmt.format(second.actualLeft):'—'}</strong></div>
     </div>
     <div class="cycle-projection total"><span>Projeção considerando entradas e gastos previstos dos dois ciclos</span><strong class="${totalProjected<0?'negative':''}">${fmt.format(totalProjected)}</strong></div>
-    <p class="helper small-text cycle-note">Entradas extras dos períodos 10–18 e 20–fim do mês entram somente quando marcadas como “Considerando”. Bônus/Flash, gastos pagos com bônus, dias 01–09 e dia 19 continuam fora do cálculo.</p>`;
+    <p class="helper small-text cycle-note">Extras, bônus e sobras anteriores entram somente quando marcados como “Considerando”. Gastos pagos com bônus, dias 01–09 e dia 19 continuam fora do cálculo.</p>`;
 }
 function savingsMetrics(k=key()){
   ensureSavingRecurring(k);

@@ -1,6 +1,26 @@
 // Lançamentos
 const dlg=document.querySelector('#entryDialog'),form=document.querySelector('#entryForm');
 function baseDate(d=cursor){const y=d.getFullYear(),m=d.getMonth();const day=(today.getFullYear()===y&&today.getMonth()===m)?today.getDate():1;return `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`}
+function refreshExpenseCategoryOptions(selected=''){
+  const select=document.querySelector('#category');
+  const categories=[...new Set([...(state.expenseCategories||[]),...(state.transactions||[]).filter(x=>x.kind==='expense').map(x=>x.category)].map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  select.innerHTML=categories.map(category=>`<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');
+  if(selected&&categories.includes(selected))select.value=selected;
+  else if(categories.includes('Outros'))select.value='Outros';
+}
+function syncEntryPaymentDateUI(){
+  const visible=document.querySelector('#entryKind').value==='expense'&&document.querySelector('#fixedTemplateMode').value!=='1'&&document.querySelector('#entryStatus').value==='realized';
+  document.querySelector('#paymentDateLabel').classList.toggle('hidden',!visible);
+}
+document.querySelector('#addExpenseCategory').addEventListener('click',()=>{
+  const category=String(prompt('Nome da nova categoria:')||'').trim();
+  if(!category)return;
+  if(category.length>60){alert('A categoria deve ter até 60 caracteres.');return;}
+  state.expenseCategories=state.expenseCategories||[];
+  if(!state.expenseCategories.some(item=>item.toLocaleLowerCase('pt-BR')===category.toLocaleLowerCase('pt-BR')))state.expenseCategories.push(category);
+  refreshExpenseCategoryOptions(category);
+  save();
+});
 function setEntryRecurrenceUI(show){
   const box=document.querySelector('#repeatRangeFields');
   const checkbox=document.querySelector('#repeatMonthly');
@@ -35,7 +55,7 @@ function syncEntryEndDate(){
   if(end)end.disabled=!!noEnd?.checked;
 }
 
-function openEntry(kind='expense',obj=null){
+function openEntry(kind='expense',obj=null,incomeType=null){
   form.reset();
 
   document.querySelector('#entryId').value=obj?.id||'';
@@ -49,6 +69,8 @@ function openEntry(kind='expense',obj=null){
   document.querySelector('#deleteEntry').classList.toggle('hidden',!obj);
   document.querySelector('#entryDate').value=obj?.date||baseDate();
   document.querySelector('#entryStatus').value=obj?.status||'realized';
+  document.querySelector('#entryPaymentDate').value=obj?.paidDate||(obj?.status==='realized'?obj?.date:baseDate());
+  syncEntryPaymentDateUI();
 
   const template=obj?.templateId
     ?state.fixedTemplates.find(t=>t.id===obj.templateId)
@@ -67,13 +89,13 @@ function openEntry(kind='expense',obj=null){
   setEntryRecurrenceUI(recurring);
 
   if(kind==='income'){
-    const type=obj?.incomeType||'first';
+    const type=obj?.incomeType||incomeType||'first';
     document.querySelector('#incomeType').value=type;
     document.querySelector('#description').value=obj?.description||defaultIncomeDescription(type);
   }else{
     document.querySelector('#expenseType').value=obj?.expenseType||'variable';
     document.querySelector('#paySource').value=obj?.paySource||'cash';
-    document.querySelector('#category').value=obj?.category||'';
+    refreshExpenseCategoryOptions(obj?.category||'Outros');
     document.querySelector('#description').value=obj?.description||'';
   }
 
@@ -99,7 +121,7 @@ function openTemplate(t=null){
   document.querySelector('#expenseType').value='fixed';
   document.querySelector('#expenseType').disabled=true;
   document.querySelector('#paySource').value=t?.paySource||'cash';
-  document.querySelector('#category').value=t?.category||'';
+  refreshExpenseCategoryOptions(t?.category||'Outros');
   document.querySelector('#description').value=t?.description||'';
   document.querySelector('#amount').value=t
     ?Number(t.amount).toFixed(2).replace('.',',')
@@ -110,6 +132,7 @@ function openTemplate(t=null){
   document.querySelector('#entryDate').value=recurrenceDateForMonth(key(),day);
 
   document.querySelector('#entryStatus').value='planned';
+  syncEntryPaymentDateUI();
   document.querySelector('#entryStatus').closest('label').classList.add('hidden');
 
   const fixedStartDate=document.querySelector('#entryDate').value;
@@ -143,6 +166,10 @@ document.querySelector('#repeatMonthly').addEventListener('change',e=>{
 });
 
 document.querySelector('#repeatNoEnd').addEventListener('change',syncEntryEndDate);
+document.querySelector('#entryStatus').addEventListener('change',e=>{
+  if(e.target.value==='realized'&&!document.querySelector('#entryPaymentDate').value)document.querySelector('#entryPaymentDate').value=baseDate();
+  syncEntryPaymentDateUI();
+});
 
 document.querySelector('#repeatMonthly').onclick=()=>{
   setEntryRecurrenceUI(
@@ -151,6 +178,7 @@ document.querySelector('#repeatMonthly').onclick=()=>{
 };
 
 document.querySelector('#entryDate').addEventListener('change',()=>{
+  if(document.querySelector('#entryStatus').value==='realized')document.querySelector('#entryPaymentDate').value=document.querySelector('#entryDate').value;
   // Contas fixas tambem dependem da data do lançamento, mesmo sem o checkbox.
   if(document.querySelector('#repeatMonthly').checked||
      document.querySelector('#fixedTemplateMode').value==='1'){
@@ -264,6 +292,7 @@ form.addEventListener('submit',e=>{
       obj.expenseType=expenseType;
       obj.paySource=document.querySelector('#paySource').value;
       obj.category=category||'Outros';
+      obj.paidDate=obj.status==='realized'?(document.querySelector('#entryPaymentDate').value||date):'';
     }
 
     const repeatMonthly=document.querySelector('#repeatMonthly').checked;
@@ -355,7 +384,7 @@ form.addEventListener('submit',e=>{
 });
 document.querySelector('#incomeType').addEventListener('change',e=>{
   if(document.querySelector('#entryKind').value!=='income')return;
-  const d=document.querySelector('#description'),autoValues=['Salário - quinzena','Salário - final do mês','Entrada extra','Crédito Flash',''];
+  const d=document.querySelector('#description'),autoValues=['Salário - quinzena','Salário - final do mês','Entrada extra','Bônus em dinheiro','Sobra guardada do mês anterior','Crédito Flash',''];
   if(autoValues.includes(d.value.trim()))d.value=defaultIncomeDescription(e.target.value);
 });
 document.querySelector('#deleteEntry').onclick=()=>{

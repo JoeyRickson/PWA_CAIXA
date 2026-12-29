@@ -3,6 +3,9 @@
           <div><span class="muted">Mês selecionado</span><h2>Lançamentos</h2></div>
           <div class="page-head-actions">
             <button class="btn ghost" type="button" data-nav="importer">⇩ Importar</button>
+            <button class="btn ghost" type="button" data-action="new-extra">+ Extra</button>
+            <button class="btn ghost" type="button" data-action="new-bonus">+ Bônus</button>
+            <button class="btn ghost" type="button" data-action="new-carryover">+ Sobra anterior</button>
             <button class="btn" data-action="new-expense">+ Novo</button>
           </div>
         </div>
@@ -19,6 +22,11 @@
           <button class="chip" data-filter="income">Entradas</button>
           <button class="chip" data-filter="expense">Gastos</button>
           <button class="chip" data-filter="pending">Pendentes</button>
+        </div>
+        <div class="transaction-filters">
+          <label>Buscar<input id="transactionSearch" type="search" placeholder="Descrição ou categoria"></label>
+          <label>Categoria<select id="transactionCategoryFilter"><option value="all">Todas</option></select></label>
+          <label>Status<select id="transactionStatusFilter"><option value="all">Todos</option><option value="realized">Pago / recebido</option><option value="planned">Pendente</option></select></label>
         </div>
         <div id="transactionList" class="list large"></div>
       </section>

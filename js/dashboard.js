@@ -19,9 +19,9 @@ function renderBars(exp){
 }
 function renderPending(exp){const p=exp.filter(x=>x.status==='planned').sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5);document.querySelector('#pendingList').innerHTML=p.length?p.map(itemHtml).join(''):'<div class="empty">Nenhuma conta pendente.</div>'}
 function bonusLabel(){return String(state.settings?.bonusName||'Bônus').trim()||'Bônus'}
-function incomeLabel(t){return ({first:'Quinzena',second:'Final do mês',extra:'Extra',flash:bonusLabel()})[t]||'Entrada'}
+function incomeLabel(t){return ({first:'Quinzena',second:'Final do mês',extra:'Extra',bonus:'Bônus em dinheiro',saved:'Sobra anterior',flash:bonusLabel()})[t]||'Entrada'}
 function expenseLabel(t){return ({fixed:'Fixo',variable:'Variável',unplanned:'Imprevisto'})[t]||'Gasto'}
-function defaultIncomeDescription(t){return ({first:'Salário - quinzena',second:'Salário - final do mês',extra:'Entrada extra',flash:bonusLabel()})[t]||'Entrada'}
+function defaultIncomeDescription(t){return ({first:'Salário - quinzena',second:'Salário - final do mês',extra:'Entrada extra',bonus:'Bônus em dinheiro',saved:'Sobra guardada do mês anterior',flash:bonusLabel()})[t]||'Entrada'}
 function defaultExpenseDescription(t,category){const c=String(category||'').trim();return c||({fixed:'Gasto fixo',variable:'Gasto variável',unplanned:'Gasto imprevisto'})[t]||'Gasto'}
 function itemHtml(x){
   const isInc=x.kind==='income',flash=isInc?x.incomeType==='flash':x.paySource==='flash';
@@ -33,9 +33,26 @@ function itemHtml(x){
     ?`Importado · ${x.importSource||x.importFile||'extrato'} · ${baseLabel}`
     :baseLabel;
   const action=x.cardPurchaseId?`data-card-purchase="${x.cardPurchaseId}"`:`data-edit="${x.id}"`;
-  return `<button class="item" ${action} style="width:100%;text-align:left;cursor:pointer"><span class="item-icon ${flash?'flash':''}">${isInc?'+':'−'}</span><span class="item-main"><strong>${escapeHtml(x.description)}</strong><span>${formatDate(x.date)} · ${escapeHtml(label)}</span></span><span class="item-side"><strong class="${isInc?'positive':'negative'}">${isInc?'+ ':'− '}${fmt.format(x.amount)}</strong><span class="${x.status==='planned'?'pending':''}">${x.status==='planned'?'Previsto':'Realizado'}</span></span></button>`;
+  const dateLabel=x.status==='planned'&&x.kind==='expense'&&x.date.slice(0,7)<key()?`Em aberto desde ${formatDate(x.date)}`:formatDate(x.date);
+  const statusLabel=x.status==='planned'?'Não pago · próximo mês':x.paidDate&&x.paidDate!==x.date?`Pago em ${formatDate(x.paidDate)}`:'Pago / recebido';
+  return `<button class="item" ${action} style="width:100%;text-align:left;cursor:pointer"><span class="item-icon ${flash?'flash':''}">${isInc?'+':'−'}</span><span class="item-main"><strong>${escapeHtml(x.description)}</strong><span>${dateLabel} · ${escapeHtml(label)}</span></span><span class="item-side"><strong class="${isInc?'positive':'negative'}">${isInc?'+ ':'− '}${fmt.format(x.amount)}</strong><span class="${x.status==='planned'?'pending':''}">${statusLabel}</span></span></button>`;
 }
-function renderTransactions(){const transactionMonthLabel=document.querySelector('#transactionMonthLabel');if(transactionMonthLabel)transactionMonthLabel.textContent=`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;let tx=transactions();if(filter==='income')tx=tx.filter(x=>x.kind==='income');if(filter==='expense')tx=tx.filter(x=>x.kind==='expense');if(filter==='pending')tx=tx.filter(x=>x.status==='planned');document.querySelector('#transactionList').innerHTML=tx.length?tx.map(itemHtml).join(''):'<div class="empty">Nada por aqui.</div>'}
+function renderTransactions(){
+  const transactionMonthLabel=document.querySelector('#transactionMonthLabel');if(transactionMonthLabel)transactionMonthLabel.textContent=`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
+  const month=key(),categoryFilter=document.querySelector('#transactionCategoryFilter'),search=(document.querySelector('#transactionSearch').value||'').trim().toLocaleLowerCase('pt-BR'),statusFilter=document.querySelector('#transactionStatusFilter').value;
+  const categoryList=[...new Set([...(state.expenseCategories||[]),...state.transactions.filter(x=>x.kind==='expense').map(x=>x.category).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const chosenCategory=categoryFilter.value;
+  categoryFilter.innerHTML='<option value="all">Todas</option>'+categoryList.map(category=>`<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');
+  if(categoryList.includes(chosenCategory))categoryFilter.value=chosenCategory;
+  let tx=transactions();
+  tx=[...tx,...state.transactions.filter(x=>x.kind==='expense'&&x.status==='planned'&&x.date.slice(0,7)<month)];
+  if(filter==='income')tx=tx.filter(x=>x.kind==='income');if(filter==='expense')tx=tx.filter(x=>x.kind==='expense');if(filter==='pending')tx=tx.filter(x=>x.status==='planned');
+  if(statusFilter!=='all')tx=tx.filter(x=>x.status===statusFilter);
+  if(categoryFilter.value!=='all')tx=tx.filter(x=>x.kind==='expense'&&x.category===categoryFilter.value);
+  if(search)tx=tx.filter(x=>`${x.description||''} ${x.category||''} ${incomeLabel(x.incomeType)||''}`.toLocaleLowerCase('pt-BR').includes(search));
+  tx.sort((a,b)=>a.date.localeCompare(b.date));
+  document.querySelector('#transactionList').innerHTML=tx.length?tx.map(itemHtml).join(''):'<div class="empty">Nada por aqui.</div>';
+}
 function renderFixed(){
   const fixeds=state.fixedTemplates.filter(t=>(t.kind||'expense')==='expense');
 

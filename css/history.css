@@ -61,7 +61,45 @@
   margin-bottom:12px;
 }
 
+#view-transactions .transaction-filters{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr;
+  gap:10px;
+  margin:10px 0 14px;
+}
+
+#view-transactions .transaction-filters label,
+.entry-category-field{
+  display:grid;
+  gap:6px;
+  min-width:0;
+  color:var(--muted);
+  font-size:.78rem;
+  font-weight:650;
+}
+
+.entry-category-field>div{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 44px;
+  gap:8px;
+}
+
+.entry-category-field .btn{
+  padding:8px;
+  font-size:1.15rem;
+}
+
 @media(max-width:520px){
+  #view-transactions .page-head{align-items:flex-start;flex-wrap:wrap}
+  #view-transactions .page-head>div:first-child{width:100%}
+  #view-transactions .transaction-filters{grid-template-columns:1fr 1fr}
+  #view-transactions .transaction-filters label:first-child{grid-column:1 / -1}
+  #view-transactions .page-head-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  #view-transactions .page-head-actions .btn{padding:9px 8px;font-size:.78rem}
+  #view-transactions .item-side{white-space:normal;flex-wrap:wrap;align-items:baseline}
+  #view-transactions .item-side strong{white-space:nowrap}
+  #view-transactions .item-side span{overflow-wrap:anywhere}
+  .entry-category-field>div{grid-template-columns:minmax(0,1fr) 44px}
   .undo-row{
     align-items:flex-start;
   }

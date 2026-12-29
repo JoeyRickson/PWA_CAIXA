@@ -58,6 +58,7 @@ function scenario({date='2026-10-20',kind='expense',status='planned',repeat=fals
   const t=scenario({date:'2026-10-31',status:'realized'});
   assert.equal(t.saves,1,'gasto futuro realizado deve poder ser registrado');
   assert.equal(t.state.transactions[0].date,'2026-10-31');
+  assert.equal(t.state.transactions[0].paidDate,'2026-10-31','pagamento deve preservar sua data');
 }
 {
   const t=scenario({date:'2026-10-29',kind:'income',status:'planned'});
@@ -89,4 +90,30 @@ function scenario({date='2026-10-20',kind='expense',status='planned',repeat=fals
   assert.equal(t.saves,1,'gasto fixo válido deve continuar funcionando');
   assert.equal(t.state.fixedTemplates[0].startDate,'2026-10-20');
 }
-console.log('SaldoPlan: 8 testes de datas e recorrências PASS');
+{
+  const core=fs.readFileSync(path.join(__dirname,'../js/core.js'),'utf8');
+  const cycleCode=core.slice(core.indexOf('function transactionDay'),core.indexOf('function cycleStatus'));
+  const context={
+    state:{transactions:[
+      {kind:'income',incomeType:'first',amount:1500,date:'2026-10-15',status:'realized'},
+      {kind:'income',incomeType:'bonus',amount:100,date:'2026-10-12',status:'realized',cycleInclude:true},
+      {kind:'income',incomeType:'saved',amount:50,date:'2026-10-13',status:'realized',cycleInclude:true},
+      {kind:'income',incomeType:'flash',amount:20,date:'2026-10-14',status:'realized',cycleInclude:true},
+      {kind:'expense',paySource:'cash',amount:80,date:'2026-09-28',paidDate:'2026-10-12',status:'realized'},
+      {kind:'expense',paySource:'cash',amount:100,date:'2026-10-15',status:'realized'},
+      {kind:'expense',paySource:'cash',amount:200,date:'2026-09-20',status:'planned'}
+    ]},
+    key:()=> '2026-10',
+    sum(items){return items.reduce((total,item)=>total+Number(item.amount||0),0)},
+    round2(value){return Math.round(value*100)/100}
+  };
+  context.transactions=()=>context.state.transactions.filter(item=>item.date.slice(0,7)==='2026-10');
+  vm.createContext(context);
+  vm.runInContext(`${cycleCode};globalThis.result=cycleWindow('first')`,context);
+  assert.equal(context.result.received,1670,'bônus, crédito Flash e sobra marcada devem compor a entrada do ciclo');
+  assert.equal(context.result.paid,180,'pagamentos devem cair no ciclo pela data paga');
+  assert.equal(context.result.plannedExpense,200,'pendência antiga deve ser levada ao próximo mês');
+  assert.equal(context.result.actualLeft,1490);
+  assert.equal(context.result.projectedLeft,1290);
+}
+console.log('SaldoPlan: 9 testes de datas, recorrências e ciclos PASS');

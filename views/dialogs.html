@@ -121,7 +121,7 @@
       <input type="hidden" id="fixedTemplateMode" value="0">
 
       <div id="incomeFields" class="conditional hidden">
-        <label>Tipo de entrada<select id="incomeType"><option value="first">Até dia 15 / quinzena</option><option value="second">Final do mês</option><option value="extra">Extra</option><option value="flash">Crédito Flash</option></select></label>
+        <label>Tipo de entrada<select id="incomeType"><option value="first">Até dia 15 / quinzena</option><option value="second">Final do mês</option><option value="extra">Extra</option><option value="bonus">Bônus em dinheiro</option><option value="saved">Sobra guardada do mês anterior</option><option value="flash">Crédito Flash</option></select></label>
       </div>
 
       <div id="expenseFields" class="conditional">
@@ -129,8 +129,7 @@
           <label>Tipo<select id="expenseType"><option value="fixed">Fixo</option><option value="variable">Variável</option><option value="unplanned">Imprevisto</option></select></label>
           <label>Pago com<select id="paySource"><option value="cash">Salário / conta</option><option value="flash">Flash</option></select></label>
         </div>
-        <label>Categoria<input id="category" list="categoryOptions" placeholder="Ex.: Moradia"></label>
-        <datalist id="categoryOptions"><option>Moradia</option><option>Internet</option><option>Telefone</option><option>Educação</option><option>Cartão</option><option>Alimentação</option><option>Mercado</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Assinaturas</option><option>Outros</option></datalist>
+        <div class="entry-category-field"><label for="category">Categoria</label><div><select id="category"></select><button id="addExpenseCategory" type="button" class="btn ghost" aria-label="Cadastrar categoria">+</button></div></div>
       </div>
 
       <label>Descrição <span class="field-note">(opcional)</span><input id="description" placeholder="Ex.: Aluguel, salário, fatura..."><small class="input-help">Se deixar em branco, o app preenche automaticamente conforme o tipo.</small></label>
@@ -139,6 +138,7 @@
         <label>Data<input id="entryDate" type="date" required></label>
         <label>Status<select id="entryStatus"><option value="realized">Recebido / pago</option><option value="planned">Previsto / pendente</option></select></label>
       </div>
+      <label id="paymentDateLabel" class="hidden">Data do pagamento<input id="entryPaymentDate" type="date"></label>
       <label id="repeatLabel" class="check-row"><input id="repeatMonthly" type="checkbox"> Repetir automaticamente todo mês</label>
       <div id="repeatRangeFields" class="recurrence-box hidden">
         <span class="recurrence-title">Período da repetição</span>
