@@ -44,4 +44,57 @@ check('Novo perfil manual não recebe modelo histórico nem sugestões da Bajaj'
 check('Outro perfil pode definir horário próprio e vigência anterior a dezembro',()=>{const old=state.payrollConfig;try{state.payrollConfig={monthlyHours:180};ctx.setWorkSchedulesEnabled(true);assert.equal(ctx.saveWorkSchedule({from:'2026-10-01',to:'2026-12-31',start:'09:00',end:'16:00',breakMinutes:60}),true);assert.equal(state.payrollConfig.workScheduleLegacy,false);assert.equal(calc(r('2026-11-02','09:00','17:00')).minutes,60);assert.equal(state.payrollConfig.monthlyHours,180);ctx.renderWorkSchedules();assert.doesNotMatch(get('#workScheduleList').innerHTML,/Até 13/);assert.match(get('#workScheduleList').innerHTML,/09:00 – 16:00/);assert.equal(get('#scheduleFrom').min,'');assert.equal(old.workSchedulesEnabled,true)}finally{state.payrollConfig=old}});
 check('Configuração desativada permanece após serialização do perfil',()=>{const old=state.payrollConfig;try{ctx.setWorkSchedulesEnabled(false);const restored=JSON.parse(JSON.stringify(state.payrollConfig));assert.equal(ctx.workSchedulesEnabled(restored),false);assert.equal(ctx.getWorkSchedules(restored).length,2);assert.equal(calc(r('2026-12-15','07:30','17:18'),restored).minutes,588);assert.equal(restored.monthlyHours,220)}finally{state.payrollConfig=old;ctx.setWorkSchedulesEnabled(true)}});
 check('Modelo Bajaj é opcional e formulário não traz horários predefinidos',()=>{const html=fs.readFileSync(path.join(root,'views/simulator.html'),'utf8');assert.match(html,/id="workSchedulePreset"/);assert.match(html,/Bajaj ·/);assert.match(html,/id="workScheduleSettings" hidden/);assert.doesNotMatch(html,/id="schedule(?:Start|End)"[^>]*value=/);assert.match(html,/id="toggleWorkSchedules"/)});
+check('Atalhos da simulação abrem horas extras e mantêm entradas financeiras separadas',()=>{
+  const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+  const ui=read('js/ui.js');
+  let click,opened=0;
+  const incomes=[];
+  const sandbox=vm.createContext({
+    addEventListener(type,fn){if(type==='click')click=fn},
+    openExtra:ctx.openExtra,
+    openEntry(...args){incomes.push(args)}
+  });
+  vm.runInContext(ui.slice(ui.indexOf("addEventListener('click',e=>{"),ui.indexOf("document.querySelector('#themeQuickBtn').onclick")),sandbox);
+  const actions=view=>Array.from(read('views/'+view+'.html').matchAll(/<button[^>]*data-action="([^"]+)"[^>]*>([^<]+)<\/button>/g),m=>[m[2],m[1]]);
+  function press(action){
+    assert.ok(action);
+    const button={dataset:{action},closest:()=>null};
+    click({target:{closest:sel=>sel==='[data-action]'?button:null}});
+  }
+  const simulator=new Map(actions('simulator'));
+  get('#extraDialog').showModal=()=>{opened++};
+  for(const label of ['+ Hora extra','+ Adicionar']){
+    press(simulator.get(label));
+    assert.equal(incomes.length,0,label+' abriu entrada financeira');
+    assert.equal(get('#extraFormTitle').textContent,'Novo registro');
+  }
+  assert.equal(opened,2);
+  assert.equal(get('#extraId').value,'');
+  const entries=new Map(actions('transactions'));
+  press(entries.get('Entrada extra'));
+  press(entries.get('Sobra anterior'));
+  assert.deepEqual(incomes,[['income',null,'extra'],['income',null,'saved']]);
+  assert.equal(opened,2);
+});
+check('Formulario salva data, horarios e HE 50% ou 100% sem alterar registros anteriores',()=>{
+  const previous=state.overtimeLogs.slice();
+  ctx.uid=()=>'he-'+state.overtimeLogs.length;
+  for(const holiday of [false,true]){
+    ctx.openExtra();
+    get('#extraDate').value='2026-12-22';
+    get('#extraStart').value='18:00';
+    get('#extraEnd').value='20:00';
+    get('#extraDescription').value='Teste de hora extra';
+    get('#extraHoliday').checked=holiday;
+    get('#extraHoliday').handlers.input();
+    assert.match(get('#extraPreview').textContent,holiday?/HE 100%/:/HE 50%/);
+    get('#extraForm').handlers.submit({preventDefault(){}});
+    const saved=state.overtimeLogs.at(-1);
+    assert.equal(saved.date,'2026-12-22');
+    assert.equal(saved.start,'18:00');
+    assert.equal(saved.end,'20:00');
+    assert.equal(calc(saved)[holiday?'hours100':'hours50'],2);
+  }
+  assert.deepEqual(state.overtimeLogs.slice(0,-2),previous);
+});
 console.log(`Jornada por vigência: ${checks} cenários PASS`);

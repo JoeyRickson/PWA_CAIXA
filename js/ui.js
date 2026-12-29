@@ -220,7 +220,21 @@ function go(view){document.querySelectorAll('.view').forEach(v=>v.classList.remo
 // Navegação e atalhos
 addEventListener('click',e=>{
   const nav=e.target.closest('[data-nav]');if(nav){go(nav.dataset.nav);return}
-  const action=e.target.closest('[data-action]');if(action){action.closest('.transaction-add-menu')?.removeAttribute('open');if(action.dataset.action==='new-income')openEntry('income');else if(action.dataset.action==='new-bonus')openEntry('income',null,'bonus');else if(action.dataset.action==='new-carryover')openEntry('income',null,'saved');else if(action.dataset.action==='new-extra')openEntry('income',null,'extra');else if(action.dataset.action==='new-fixed')openTemplate();else if(action.dataset.action==='new-saving')openSaving();else openEntry('expense');return}
+  const action=e.target.closest('[data-action]');
+  if(action){
+    action.closest('.transaction-add-menu')?.removeAttribute('open');
+    switch(action.dataset.action){
+      case 'new-overtime': openExtra(); break;
+      case 'new-income': openEntry('income'); break;
+      case 'new-bonus': openEntry('income',null,'bonus'); break;
+      case 'new-carryover': openEntry('income',null,'saved'); break;
+      case 'new-extra': openEntry('income',null,'extra'); break;
+      case 'new-fixed': openTemplate(); break;
+      case 'new-saving': openSaving(); break;
+      case 'new-expense': openEntry('expense'); break;
+    }
+    return;
+  }
   const cycleExtra=e.target.closest('[data-cycle-extra-toggle]');if(cycleExtra){const t=state.transactions.find(x=>x.id===cycleExtra.dataset.cycleExtraToggle&&x.kind==='income'&&['extra','bonus','saved','flash'].includes(x.incomeType));if(t){t.cycleInclude=t.cycleInclude!==true;save();renderAll()}return}
   const edit=e.target.closest('[data-edit]');if(edit){const t=state.transactions.find(x=>x.id===edit.dataset.edit);if(t)openEntry(t.kind,t);return}
   const templ=e.target.closest('[data-template]');if(templ){openTemplate(state.fixedTemplates.find(t=>t.id===templ.dataset.template));return}
