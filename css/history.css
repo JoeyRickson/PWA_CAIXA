@@ -68,9 +68,14 @@
   margin:10px 0 14px;
 }
 
-#view-transactions .transaction-add-menu{display:contents}
-#view-transactions .transaction-add-menu>summary{display:none}
-#view-transactions .transaction-add-options{display:contents}
+/* O resumo abre o menu em todas as larguras, acima das linhas animadas. */
+#view-transactions > .page-head{position:relative;z-index:2}
+#view-transactions .transaction-add-menu{display:block;position:relative;min-width:0}
+#view-transactions .transaction-add-menu>summary{display:block;list-style:none;cursor:pointer}
+#view-transactions .transaction-add-menu>summary::-webkit-details-marker{display:none}
+#view-transactions .transaction-add-options{display:none}
+#view-transactions .transaction-add-menu[open] .transaction-add-options{position:absolute;z-index:30;top:calc(100% + 6px);right:0;display:grid;grid-template-columns:1fr 1fr;gap:7px;width:min(310px,calc(100vw - 28px));padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
+#view-transactions .transaction-add-options .btn{min-width:0;min-height:42px;padding:8px 6px;font-size:.84rem;line-height:1.15;white-space:normal}
 
 #view-transactions .transaction-filters label,
 .entry-category-field{
@@ -101,12 +106,7 @@
   #view-transactions .page-head-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
   #view-transactions .page-head-actions>.btn,
   #view-transactions .transaction-add-menu>summary{width:100%;padding:9px 8px;font-size:.78rem;text-align:center}
-  #view-transactions .transaction-add-menu{display:block;position:relative;min-width:0}
-  #view-transactions .transaction-add-menu>summary{display:block;list-style:none;cursor:pointer}
-  #view-transactions .transaction-add-menu>summary::-webkit-details-marker{display:none}
-  #view-transactions .transaction-add-options{display:none}
-  #view-transactions .transaction-add-menu[open] .transaction-add-options{position:absolute;z-index:30;top:calc(100% + 6px);right:0;display:grid;grid-template-columns:1fr 1fr;gap:7px;width:min(310px,calc(100vw - 28px));padding:9px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow)}
-  #view-transactions .transaction-add-options .btn{min-width:0;min-height:42px;padding:8px 6px;font-size:.72rem;line-height:1.15;white-space:normal}
+  #view-transactions .transaction-add-options .btn{font-size:.72rem}
   #view-transactions .filter-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow:visible;padding:0}
   #view-transactions .filter-row .chip{min-width:0;padding:8px 4px;font-size:.7rem;text-align:center}
   #view-transactions .item-side{white-space:normal;flex-wrap:wrap;align-items:baseline}
