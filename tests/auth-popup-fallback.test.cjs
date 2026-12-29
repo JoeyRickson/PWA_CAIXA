@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const auth=read('auth.js');
+const vercel=read('vercel.json');
+const app=read('app.js');
+const index=read('index.html');
+const sw=read('sw.js');
+const packageJson=JSON.parse(read('package.json'));
+const popupStart=auth.indexOf('await signInWithPopup(auth, provider)');
+const popupEnd=auth.indexOf('\n    } finally {',popupStart);
+const popupFlow=auth.slice(popupStart,popupEnd);
+
+assert.match(auth,/\bsignInWithRedirect\b/);
+assert.match(auth,/\bgetRedirectResult\b/);
+assert.match(popupFlow,/error\?\.code === "auth\/popup-blocked"/);
+assert.match(popupFlow,/await signInWithRedirect\(auth, provider\)/);
+assert.match(auth,/await getRedirectResult\(auth\)/);
+assert.match(vercel,/"source": "\/__\/auth\/:path\*"/);
+assert.match(app,/SALDOPLAN_VERSION='5\.4\.3'/);
+assert.match(index,/app\.js\?v=5\.4\.3/);
+assert.match(sw,/saldoplan-v5\.4\.3-auth-redirect/);
+assert.match(sw,/auth\.js\?v=5\.4\.3/);
+assert.match(packageJson.scripts.test,/tests\/auth-popup-fallback\.test\.cjs/);
+console.log('Auth popup fallback: 11 verificações PASS');

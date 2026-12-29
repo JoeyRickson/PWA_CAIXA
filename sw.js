@@ -1,4 +1,4 @@
-const CACHE='saldoplan-v5.4.2-work-schedules';
+const CACHE='saldoplan-v5.4.3-auth-redirect';
 
 const ASSETS=[
   "./",
@@ -9,8 +9,8 @@ const ASSETS=[
   "./views/planning.html?v=5.4.2",
   "./styles.css?v=5.4.2",
   "./drive-config.js?v=4.0.0",
-  "./app.js?v=5.4.2",
-  "./auth.js?v=5.4.2",
+  "./app.js?v=5.4.3",
+  "./auth.js?v=5.4.3",
   "./manifest.json",
   "./css/base.css?v=4.0.0",
   "./css/history.css?v=4.0.0",

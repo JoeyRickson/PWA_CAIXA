@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signInWithCredential,
   signOut,
   onAuthStateChanged,
@@ -550,8 +552,10 @@ if (!configReady()) {
   function readableLoginError(error) {
     const messages = {
       "auth/popup-closed-by-user": "A janela do Google foi fechada. Tente novamente.",
-      "auth/popup-blocked": "O navegador bloqueou a janela do Google.",
+      "auth/popup-blocked": "O navegador bloqueou a janela do Google. Tentando entrar na mesma aba…",
       "auth/cancelled-popup-request": "Já existe uma tentativa de login em andamento.",
+      "auth/redirect-cancelled-by-user": "O login com Google foi cancelado.",
+      "auth/redirect-operation-pending": "Já existe uma tentativa de login em andamento.",
       "auth/unauthorized-domain": "O domínio deste site não está autorizado no Firebase.",
       "auth/invalid-continue-uri": "O retorno do Google não está autorizado. Verifique a configuração OAuth.",
       "auth/operation-not-supported-in-this-environment": "Este navegador não permite concluir este tipo de login.",
@@ -575,6 +579,13 @@ if (!configReady()) {
     await setPersistence(auth, browserLocalPersistence);
   } catch (error) {
     console.warn("Persistência do login não pôde ser configurada:", error);
+  }
+
+  try {
+    await getRedirectResult(auth);
+  } catch (error) {
+    console.error("Falha ao concluir retorno do login Google:", error);
+    setGateStatus(readableLoginError(error), true);
   }
 
   // O SDK conserva a sessão Firebase no navegador. Nao reiniciar login ao abrir a pagina.
@@ -674,7 +685,17 @@ if (!configReady()) {
       setGateStatus("");
     } catch (error) {
       console.error("Falha no login Google:", error);
-      setGateStatus(readableLoginError(error), true);
+      if (error?.code === "auth/popup-blocked") {
+        setGateStatus("O pop-up foi bloqueado. Abrindo o login do Google nesta aba…");
+        try {
+          await signInWithRedirect(auth, provider);
+        } catch (redirectError) {
+          console.error("Falha no redirecionamento do login Google:", redirectError);
+          setGateStatus(readableLoginError(redirectError), true);
+        }
+      } else {
+        setGateStatus(readableLoginError(error), true);
+      }
     } finally {
       loginInProgress = false;
       setLoginButtonsBusy(false);

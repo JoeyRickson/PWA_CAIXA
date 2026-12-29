@@ -1,4 +1,4 @@
-const SALDOPLAN_VERSION='5.4.2';
+const SALDOPLAN_VERSION='5.4.3';
 
 const SALDOPLAN_VIEWS=[
   'dashboard',
