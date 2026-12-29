@@ -3,10 +3,15 @@
           <div><span class="muted">Mês selecionado</span><h2>Lançamentos</h2></div>
           <div class="page-head-actions">
             <button class="btn ghost" type="button" data-nav="importer">⇩ Importar</button>
-            <button class="btn ghost" type="button" data-action="new-extra">+ Extra</button>
-            <button class="btn ghost" type="button" data-action="new-bonus">+ Bônus</button>
-            <button class="btn ghost" type="button" data-action="new-carryover">+ Sobra anterior</button>
-            <button class="btn" data-action="new-expense">+ Novo</button>
+            <details class="transaction-add-menu">
+              <summary class="btn" aria-label="Abrir opções de lançamento">+ Adicionar</summary>
+              <div class="transaction-add-options">
+                <button class="btn ghost" type="button" data-action="new-expense">Novo gasto</button>
+                <button class="btn ghost" type="button" data-action="new-extra">Entrada extra</button>
+                <button class="btn ghost" type="button" data-action="new-bonus">Bônus em dinheiro</button>
+                <button class="btn ghost" type="button" data-action="new-carryover">Sobra anterior</button>
+              </div>
+            </details>
           </div>
         </div>
         <div class="month-row slim transaction-month-row" aria-label="Mês dos lançamentos">

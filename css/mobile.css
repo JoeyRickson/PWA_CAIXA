@@ -37,6 +37,27 @@ body[data-layout-effective="compact"] .bottom-nav .nav-item.active .mobile-nav-s
 body[data-layout-effective="compact"] .bottom-nav .nav-item:focus-visible,.mobile-menu-link:focus-visible,.mobile-menu-close:focus-visible{outline:2px solid var(--saving);outline-offset:2px;}
 body[data-layout-effective="compact"] .app-shell{padding-bottom:calc(96px + env(safe-area-inset-bottom));}
 @media(max-width:899px){
+  dialog[open]{
+    position:fixed;
+    inset:auto 0 0;
+    width:min(100%,560px);
+    max-width:100%;
+    max-height:92dvh;
+    margin:0 auto;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    border-radius:22px 22px 0 0;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  dialog[open] .dialog-actions{
+    position:sticky;
+    bottom:calc(-1 * env(safe-area-inset-bottom));
+    z-index:2;
+    margin:8px -18px -18px;
+    padding:12px 18px max(18px,env(safe-area-inset-bottom));
+    border-top:1px solid var(--line);
+    background:var(--surface);
+  }
   .mobile-brand-mark{display:grid;width:39px;height:39px;flex:0 0 39px;place-items:center;border-radius:12px;background:#111827;color:#fff;font-weight:950;font-size:1.13rem;box-shadow:0 6px 18px rgba(0,0,0,.14);}
   .topbar{position:sticky;top:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:10px 12px 11px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(18px);}
   .topbar-brand{min-width:0;}
