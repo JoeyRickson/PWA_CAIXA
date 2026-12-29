@@ -1,6 +1,15 @@
 <section id="view-planning" class="view" aria-labelledby="sp53Title">
   <div class="page-head"><div><span class="muted">Seu dinheiro, seus próximos passos</span><h2 id="sp53Title">Planejamento financeiro</h2></div><button class="btn ghost" type="button" data-nav="calendar">Abrir calendário</button></div>
   <p class="helper">Preveja o que pode acontecer com seu saldo, confira cartões, acompanhe metas e evite surpresas. As estimativas usam seus lançamentos; não consultam seu banco.</p>
+  <details class="panel sp55-year">
+    <summary>Próximos 12 meses e simulação de compra</summary>
+    <div class="sp55-fields">
+      <label>Compra hipotética (R$)<input type="number" min="0" max="999999999" step="0.01" id="sp55Cost" placeholder="0,00"></label>
+      <label>Parcelas (1 a 48)<input type="number" min="1" max="48" id="sp55Count" value="1"></label>
+      <label>Primeira parcela<input type="month" id="sp55First"></label>
+    </div>
+    <div id="sp55Year"></div>
+  </details>
   <section class="panel sp53-section" aria-labelledby="sp53ForecastTitle">
     <div class="section-head"><div><span class="muted">Próximos 90 dias</span><h3 id="sp53ForecastTitle">Como ficará meu saldo?</h3></div><button id="sp53Print" class="btn ghost small" type="button">Imprimir / salvar PDF</button></div>
     <p class="helper">Informe quanto tem hoje na conta. O SaldoPlan somará as entradas e descontará as contas <strong>previstas</strong>, sem somar de novo o que já foi pago ou recebido.</p>

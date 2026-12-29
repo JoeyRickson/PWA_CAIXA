@@ -1,4 +1,4 @@
-const SALDOPLAN_VERSION='5.4.3';
+const SALDOPLAN_VERSION='5.5.0';
 
 const SALDOPLAN_VIEWS=[
   'dashboard',
@@ -59,7 +59,10 @@ const SALDOPLAN_SCRIPTS=[
   'v52-paycheck-engine',
   'v52-paycheck',
   'v53-planning-engine',
-  'v53-planning'
+  'v53-planning',
+  'v55-engine',
+  'v55',
+  'v55-receipts'
 ];
 
 async function saldoPlanFetchPartial(path){

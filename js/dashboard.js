@@ -1,5 +1,6 @@
 function renderDashboard(){
   const m=metrics(),s=savingsMetrics();
+  if(typeof renderBudget55==="function")renderBudget55();
   document.querySelector('#monthLabel').textContent=`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
   setMoney('cashNow',m.cashNow);setMoney('cashProjected',m.cashProjected);setMoney('flashNow',m.flashNow);
   document.querySelector('#flashProjected').textContent=`Projetado: ${fmt.format(m.flashProjected)}`;document.querySelectorAll('[data-bonus-label]').forEach(el=>el.textContent=bonusLabel());document.querySelectorAll('[data-bonus-visibility]').forEach(el=>el.classList.toggle('hidden',state.settings.bonusEnabled===false));
@@ -23,7 +24,15 @@ function incomeLabel(t){return ({first:'Quinzena',second:'Final do mês',extra:'
 function expenseLabel(t){return ({fixed:'Fixo',variable:'Variável',unplanned:'Imprevisto'})[t]||'Gasto'}
 function defaultIncomeDescription(t){return ({first:'Salário - quinzena',second:'Salário - final do mês',extra:'Entrada extra',bonus:'Bônus em dinheiro',saved:'Sobra guardada do mês anterior',flash:bonusLabel()})[t]||'Entrada'}
 function defaultExpenseDescription(t,category){const c=String(category||'').trim();return c||({fixed:'Gasto fixo',variable:'Gasto variável',unplanned:'Gasto imprevisto'})[t]||'Gasto'}
-function itemHtml(x){
+function dueLabel(date){
+  const now=localIsoDate();
+  const days=Math.round((Date.parse(date)-Date.parse(now))/86400000);
+  if(days<0)return 'Vencida há '+(-days)+' d';
+  if(days===0)return 'Vence hoje';
+  if(days===1)return 'Vence amanhã';
+  return days<=7?'Vence em '+days+' d':'A pagar';
+}
+function itemHtml(x,tools=false){
   const isInc=x.kind==='income',flash=isInc?x.incomeType==='flash':x.paySource==='flash';
   const card=x.cardId&&typeof creditCardById==='function'?creditCardById(x.cardId):null;
   const baseLabel=x.cardPurchaseId
@@ -32,10 +41,24 @@ function itemHtml(x){
   const label=x.imported
     ?`Importado · ${x.importSource||x.importFile||'extrato'} · ${baseLabel}`
     :baseLabel;
-  const action=x.cardPurchaseId?`data-card-purchase="${x.cardPurchaseId}"`:`data-edit="${x.id}"`;
-  const dateLabel=x.status==='planned'&&x.kind==='expense'&&x.date.slice(0,7)<key()?`Em aberto desde ${formatDate(x.date)}`:formatDate(x.date);
-  const statusLabel=x.status==='planned'?'Não pago · próximo mês':x.paidDate&&x.paidDate!==x.date?`Pago em ${formatDate(x.paidDate)}`:'Pago / recebido';
-  return `<button class="item" ${action} style="width:100%;text-align:left;cursor:pointer"><span class="item-icon ${flash?'flash':''}">${isInc?'+':'−'}</span><span class="item-main"><strong>${escapeHtml(x.description)}</strong><span>${dateLabel} · ${escapeHtml(label)}</span></span><span class="item-side"><strong class="${isInc?'positive':'negative'}">${isInc?'+ ':'− '}${fmt.format(x.amount)}</strong><span class="${x.status==='planned'?'pending':''}">${statusLabel}</span></span></button>`;
+  const action=x.cardPurchaseId?`data-card-purchase="${escapeHtml(x.cardPurchaseId)}"`:`data-edit="${escapeHtml(x.id)}"`;
+  const dateLabel=x.status==='planned'&&x.kind==='expense'&&x.date<localIsoDate()?`Em aberto desde ${formatDate(x.date)}`:formatDate(x.date);
+  const statusLabel=x.status==='planned'?(isInc?'A receber':dueLabel(x.date)):x.paidDate&&x.paidDate!==x.date?`Pago em ${formatDate(x.paidDate)}`:(isInc?'Recebida':'Paga');
+  const item=`<button type="button" class="item" ${action} style="width:100%;text-align:left;cursor:pointer"><span class="item-icon ${flash?'flash':''}">${isInc?'+':'−'}</span><span class="item-main"><strong>${escapeHtml(x.description)}</strong><span>${dateLabel} · ${escapeHtml(label)}</span></span><span class="item-side"><strong class="${isInc?'positive':'negative'}">${isInc?'+ ':'− '}${fmt.format(x.amount)}</strong><span class="${x.status==='planned'?'pending':''}">${statusLabel}</span></span></button>`;
+  if(x.cardPurchaseId)return item;
+  const pending=canQuickRealize(x),verb=isInc?'Marcar como recebida':'Marcar como paga';
+  const id=escapeHtml(x.id),name=escapeHtml(x.description);
+  const quick=pending?`<button type="button" class="btn small sp55-pay" data-realize="${id}" aria-label="${verb} — ${name}">${verb}</button>`:'';
+  if(tools!==true)return quick?`<div class="sp55-line">${item}${quick}</div>`:item;
+  return `<div class="sp55-line">
+    ${item}${quick}
+    <div class="sp55-tools">
+      ${pending?`<label class="sp55-select"><input type="checkbox" data-batch="${id}" aria-label="Selecionar ${name}"> Selecionar</label>`:''}
+      ${pending&&!isInc?`<button type="button" data-partial="${id}">Pagar parte</button>`:''}
+      <button type="button" data-copy-entry="${id}">Duplicar</button>
+      <button class="sp55-attach" type="button" data-receipt="${id}">Comprovante</button>
+    </div>
+  </div>`;
 }
 function renderTransactions(){
   const transactionMonthLabel=document.querySelector('#transactionMonthLabel');if(transactionMonthLabel)transactionMonthLabel.textContent=`${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}`;
@@ -44,14 +67,17 @@ function renderTransactions(){
   const chosenCategory=categoryFilter.value;
   categoryFilter.innerHTML='<option value="all">Todas</option>'+categoryList.map(category=>`<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');
   if(categoryList.includes(chosenCategory))categoryFilter.value=chosenCategory;
+  const allMonths=document.querySelector("#sp55All")?.checked;
   let tx=transactions();
-  tx=[...tx,...state.transactions.filter(x=>x.kind==='expense'&&x.status==='planned'&&x.date.slice(0,7)<month)];
+  if(allMonths)tx=state.transactions.slice();
+  else tx=[...tx,...state.transactions.filter(x=>x.kind==='expense'&&x.status==='planned'&&x.date.slice(0,7)<month)];
   if(filter==='income')tx=tx.filter(x=>x.kind==='income');if(filter==='expense')tx=tx.filter(x=>x.kind==='expense');if(filter==='pending')tx=tx.filter(x=>x.status==='planned');
   if(statusFilter!=='all')tx=tx.filter(x=>x.status===statusFilter);
   if(categoryFilter.value!=='all')tx=tx.filter(x=>x.kind==='expense'&&x.category===categoryFilter.value);
   if(search)tx=tx.filter(x=>`${x.description||''} ${x.category||''} ${incomeLabel(x.incomeType)||''}`.toLocaleLowerCase('pt-BR').includes(search));
   tx.sort((a,b)=>a.date.localeCompare(b.date));
-  document.querySelector('#transactionList').innerHTML=tx.length?tx.map(itemHtml).join(''):'<div class="empty">Nada por aqui.</div>';
+  if(typeof resetBatch==='function')resetBatch();
+  document.querySelector('#transactionList').innerHTML=tx.length?tx.map(row=>itemHtml(row,true)).join(''):'<div class="empty">Nada por aqui.</div>';
 }
 function renderFixed(){
   const fixeds=state.fixedTemplates.filter(t=>(t.kind||'expense')==='expense');

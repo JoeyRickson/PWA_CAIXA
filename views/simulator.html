@@ -3,6 +3,17 @@
           <div><span class="muted">Somente seus dados</span><h2>Simulação de folha</h2></div>
           <button class="btn" type="button" data-action="new-overtime">+ Hora extra</button>
         </div>
+        <details class="panel sp55-salary">
+          <summary>Meta de salário líquido e relatório de horas</summary>
+          <div class="sp55-fields">
+            <label>Meta líquida do mês (R$)<input type="number" min="0" step="0.01" id="sp55Target" placeholder="Ex. 6000"></label>
+            <label>Horas adicionais a 50%<input type="number" min="0" max="744" step="0.5" id="sp55Fifty" value="0"></label>
+            <label>Horas adicionais a 100%<input type="number" min="0" max="744" step="0.5" id="sp55Hundred" value="0"></label>
+          </div>
+          <div id="sp55Salary"></div>
+          <div class="sp55-bar"><button class="btn small" id="sp55Print">Imprimir / PDF</button><button class="btn ghost small" id="sp55Excel">Exportar para Excel</button></div>
+          <div id="sp55Calendar"></div>
+        </details>
         <p class="helper">Simulação pessoal baseada na sua folha e na lógica da planilha de horas extras. É uma estimativa: o fechamento oficial da folha pode ter diferenças de regras, arredondamentos e eventos internos.</p>
 
         <div class="month-row slim">

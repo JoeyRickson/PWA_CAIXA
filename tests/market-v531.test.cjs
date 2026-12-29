@@ -21,7 +21,7 @@ check('Tesouro parser CSV tem valores válidos',()=>{
 });
 check('Tesouro parser linha com ponto e vírgula entre aspas',()=>assert.deepEqual(treasury._test.rowParse('"Tesouro; IPCA";3,44'),['Tesouro; IPCA','3,44']));
 check('Notícias categorias',()=>assert.equal(news._test.category('Copom elevou Selic'),'juros'));
-check('Notícias RSS válido',()=>assert.equal(news._test.itemsFrom('<rss><item><title>Selic mudou</title><link>https://example.org/t</link><pubDate>Wed, 21 Oct 2026 12:00:00 GMT</pubDate></item></rss>','Teste').length,1));
+check('Notícias RSS válido',()=>assert.equal(news._test.extract('<rss><item><title>Selic mudou</title><link>https://example.org/t</link><pubDate>Wed, 21 Oct 2026 12:00:00 GMT</pubDate></item></rss>','Teste','2026-10',new Date('2026-10-22T12:00:00Z')).length,1));
 const code=fs.readFileSync(path.join(root,'js','market.js'),'utf8');
 const sandbox={module:{exports:{}},document:{addEventListener:()=>{}},setInterval:()=>0,Intl,console,Number,Date,Math,Array,JSON,localStorage:{getItem:()=>null,setItem:()=>{}}};
 vm.runInNewContext(code,sandbox);

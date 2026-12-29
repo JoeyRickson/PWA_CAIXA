@@ -1,5 +1,51 @@
 // Lançamentos
 const dlg=document.querySelector('#entryDialog'),form=document.querySelector('#entryForm');
+function canQuickRealize(entry){
+  return entry?.status==='planned'&&!entry.cardPurchaseId&&
+    (entry.kind==='expense'||entry.kind==='income');
+}
+
+function settleEntries(entries,partial=0){
+  if(!entries.length||entries.some(x=>!canQuickRealize(x)))return;
+  const previous=state.transactions.map(x=>({...x}));
+  const todayISO=localIsoDate(),first=entries[0];
+  const label=partial?'Pagamento parcial':entries.length>1?'Baixa em lote':
+    first.kind==='expense'?'Despesa paga':'Entrada recebida';
+  if(partial){
+    const cents=Math.round(partial*100),total=Math.round(first.amount*100);
+    if(entries.length!==1||first.kind!=='expense'||!Number.isSafeInteger(cents)||cents<=0||cents>=total)return;
+    // A ocorrência original mantém a chave da série e o vencimento.
+    first.amount=(total-cents)/100;
+    state.transactions.push({id:uid(),kind:'expense',expenseType:first.expenseType,
+      paySource:first.paySource,category:first.category,date:first.date,paidDate:todayISO,
+      status:'realized',amount:cents/100,partialOf:first.id,description:first.description+' (parcial)'});
+  }else{
+    for(const entry of entries){
+      entry.status='realized';
+      if(entry.kind==='expense')entry.paidDate=todayISO;
+    }
+  }
+  const undoLabel=label+' · '+(entries.length>1?entries.length:first.description);
+  const before=typeof readUndoHistory==='function'?readUndoHistory().at(-1)?.id:null;
+  if(save({undoLabel})===false){
+    state.transactions=previous;
+    alert('Não foi possível gravar. Confira o perfil ativo e o espaço do navegador.');
+    return;
+  }
+  renderAll();
+  if(typeof notifySettlement==='function')notifySettlement(label,undoLabel,before);
+}
+
+function handleQuickRealize(event){
+  const button=event.target.closest('[data-realize]');
+  if(!button)return;
+  event.preventDefault();
+  event.stopPropagation();
+  settleEntries([state.transactions.find(x=>String(x.id)===button.dataset.realize)]);
+}
+document.querySelector('#transactionList')?.addEventListener('click',handleQuickRealize);
+document.querySelector('#pendingList')?.addEventListener('click',handleQuickRealize);
+
 function baseDate(d=cursor){const y=d.getFullYear(),m=d.getMonth();const day=(today.getFullYear()===y&&today.getMonth()===m)?today.getDate():1;return `${y}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`}
 function refreshExpenseCategoryOptions(selected=''){
   const select=document.querySelector('#category');
@@ -104,6 +150,20 @@ function openEntry(kind='expense',obj=null,incomeType=null){
     :'';
 
   dlg.showModal();
+}
+
+function duplicateEntry(x){
+  if(!x||x.cardPurchaseId)return;
+  openEntry(x.kind,null,x.incomeType);
+  document.querySelector('#description').value=x.description||'';
+  document.querySelector('#amount').value=Number(x.amount).toFixed(2).replace('.',',');
+  document.querySelector('#entryStatus').value='planned';
+  if(x.kind==='expense'){
+    document.querySelector('#expenseType').value=x.expenseType||'variable';
+    document.querySelector('#paySource').value=x.paySource||'cash';
+    refreshExpenseCategoryOptions(x.category);
+  }
+  syncEntryPaymentDateUI();
 }
 
 function openTemplate(t=null){

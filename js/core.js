@@ -277,6 +277,10 @@ function load(){
 let state=load();
 const hadExisting=!!localStorage.getItem(STORAGE_KEY);
 if(hadExisting&&state.version===2){
+  if(hadExisting!==JSON.stringify(state)&&!localStorage.getItem(sp4ScopedKey('saldoplan.before55'))){
+    try{localStorage.setItem(sp4ScopedKey('saldoplan.before55'),hadExisting)}
+    catch(error){console.warn('Sem espaço para a cópia anterior à migração',error)}
+  }
   // Se veio da versão antiga, a migração já aconteceu em memória; apenas consolida sem apagar o conteúdo anterior.
   localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
 }else if(!hadExisting){
@@ -284,11 +288,12 @@ if(hadExisting&&state.version===2){
 }
 
 function save({backupOld=true,cloud=true,undoLabel='',history=true}={}){
+  let stored=false;
   try{
     // Outra guia trocou o perfil: jamais gravar dados no escopo anterior.
     if((localStorage.getItem(PROFILE_ACTIVE_KEY)||'legacy')!==PROFILE_ACTIVE_SCOPE){
       console.warn('Perfil alterado em outra guia. Recarregue para continuar.');
-      return;
+      return false;
     }
     const previousText=localStorage.getItem(STORAGE_KEY);
     const nextText=JSON.stringify(state);
@@ -315,6 +320,7 @@ function save({backupOld=true,cloud=true,undoLabel='',history=true}={}){
     }
 
     localStorage.setItem(STORAGE_KEY,nextText);
+    stored=true;
     localStorage.setItem(`${STORAGE_KEY}.savedAt`,new Date().toISOString());
     try{window.sp51LiveOnSave?.(previousText,nextText);}catch(syncError){console.warn('Live Sync: fila local indisponível',syncError);}
 
@@ -326,6 +332,7 @@ function save({backupOld=true,cloud=true,undoLabel='',history=true}={}){
   }catch(e){
     console.error(e);
   }
+  return stored;
 }
 
 function updateLocalSaveStatus(){

@@ -7,6 +7,7 @@
               <summary class="btn" aria-label="Abrir opções de lançamento">+ Adicionar</summary>
               <div class="transaction-add-options">
                 <button class="btn ghost" type="button" data-action="new-expense">Novo gasto</button>
+                <button class="btn ghost" type="button" data-action="new-income">Nova entrada</button>
                 <button class="btn ghost" type="button" data-action="new-extra">Entrada extra</button>
                 <button class="btn ghost" type="button" data-action="new-bonus">Bônus em dinheiro</button>
                 <button class="btn ghost" type="button" data-action="new-carryover">Sobra anterior</button>
@@ -21,6 +22,16 @@
             <h3 id="transactionMonthLabel">—</h3>
           </div>
           <button class="icon-btn" id="nextTransactionMonth" type="button" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="sp55-bar">
+          <label><input type="checkbox" id="sp55All"> Todos os meses</label>
+          <button class="btn ghost small" id="sp55Batch">Selecionar vários</button>
+          <button class="btn small" id="sp55Settle" hidden>Confirmar</button>
+          <details class="sp55-pref"><summary>Opções</summary>
+            <label><input type="checkbox" id="sp55Attach"> Ativar comprovantes neste aparelho</label>
+            <p class="helper">Opcional. Um PDF ou imagem por lançamento, somente neste navegador e perfil. Não entra na sincronização nem no backup. Mantenha os originais.</p>
+            <button class="btn ghost small" id="sp55Purge">Excluir comprovantes locais deste perfil</button>
+          </details>
         </div>
         <div class="filter-row">
           <button class="chip active" data-filter="all">Todos</button>

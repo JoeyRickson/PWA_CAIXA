@@ -22,6 +22,7 @@
     return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Projeção de saldo do dia ${series[0].date} a ${series[series.length-1].date}"><line class="sp53-axis" x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}"/><line class="sp53-zero" x1="${pad}" y1="${zeroY}" x2="${w-pad}" y2="${zeroY}"/><polyline class="sp53-line" points="${points}"/><text x="${pad}" y="12" fill="currentColor" font-size="12">${html(brl(max))}</text><text x="${pad}" y="${h-2}" fill="currentColor" font-size="12">${html(series[0].date.slice(5))}</text><text x="${w-pad}" y="${h-2}" text-anchor="end" fill="currentColor" font-size="12">${html(series[series.length-1].date.slice(5))}</text></svg>`;
   }
   function renderForecast(){
+    if(typeof renderYear55==="function")renderYear55();
     const pref=planning();
     if(document.activeElement!==byId('sp53Opening'))byId('sp53Opening').value=Number(pref.openingBalance||0).toFixed(2);
     if(document.activeElement!==byId('sp53OpenDate'))byId('sp53OpenDate').value=pref.openingDate||today();

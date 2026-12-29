@@ -1,19 +1,23 @@
-const CACHE='saldoplan-v5.4.3-auth-redirect';
+const CACHE='saldoplan-v5.5.0-full';
 
 const ASSETS=[
+  "./js/v55-engine.js?v=5.5.0",
+  "./js/v55.js?v=5.5.0",
+  "./js/v55-receipts.js?v=5.5.0",
+  "./css/v55.css?v=5.5.0",
   "./",
   "./index.html",
   "./css/v53-planning.css?v=5.3.0",
   "./js/v53-planning-engine.js?v=5.4.2",
   "./js/v53-planning.js?v=5.4.2",
   "./views/planning.html?v=5.4.2",
-  "./styles.css?v=5.4.2",
+  "./styles.css?v=5.5.0",
   "./drive-config.js?v=4.0.0",
-  "./app.js?v=5.4.3",
-  "./auth.js?v=5.4.3",
+  "./app.js?v=5.5.0",
+  "./auth.js?v=5.5.0",
   "./manifest.json",
   "./css/base.css?v=4.0.0",
-  "./css/history.css?v=4.0.0",
+  "./css/history.css?v=5.5.0",
   "./css/auth.css?v=4.0.0",
   "./css/cycles.css?v=4.0.0",
   "./css/about.css?v=4.0.0",
